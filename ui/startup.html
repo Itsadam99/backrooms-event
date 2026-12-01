@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'">
+  <title>Takuma · Chargement</title>
+  <link rel="stylesheet" href="startup.css">
+  <script defer src="startup.js"></script>
+</head>
+<body>
+  <div class="shell" id="shell" data-phase="prepare">
+    <header class="window-bar">
+      <div class="window-brand"><span class="brand-dot"></span> TAKUMA <span class="brand-separator">/</span> DÉMARRAGE</div>
+      <span class="window-status"><span></span> INITIALISATION EN COURS</span>
+    </header>
+
+    <main class="content">
+      <div class="ambient ambient-one" aria-hidden="true"></div>
+      <div class="ambient ambient-two" aria-hidden="true"></div>
+
+      <section class="story" aria-live="polite">
+        <p class="eyebrow"><span class="eyebrow-line"></span> TAKUMA CLIENT · MINECRAFT JAVA</p>
+        <h1>Ton monde<br><em>prend forme.</em></h1>
+        <p class="intro">Un instant, nous préparons ton aventure.</p>
+
+        <div class="loading-panel">
+          <div class="loading-heading">
+            <span class="pulse" aria-hidden="true"></span>
+            <strong id="stage-title">Préparation du lancement</strong>
+            <span id="percent" class="percent" hidden></span>
+          </div>
+          <p id="stage-detail">Vérification des fichiers nécessaires au jeu…</p>
+          <div class="progress-track" id="progress-track" role="progressbar" aria-label="Chargement en cours">
+            <span class="progress-fill" id="progress-fill"></span>
+            <span class="progress-glint" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <ol class="steps" aria-label="Étapes du démarrage">
+          <li data-step="files"><span class="step-index">01</span><span>Fichiers</span></li>
+          <li data-step="java"><span class="step-index">02</span><span>Java</span></li>
+          <li data-step="minecraft"><span class="step-index">03</span><span>Minecraft</span></li>
+          <li data-step="ready"><span class="step-index">04</span><span>Prêt à jouer</span></li>
+        </ol>
+      </section>
+
+      <div class="emblem" aria-hidden="true">
+        <div class="emblem-orbit orbit-outer"></div>
+        <div class="emblem-orbit orbit-inner"></div>
+        <div class="emblem-core"><img src="../logo.png" alt=""></div>
+        <span class="emblem-star star-one">✦</span>
+        <span class="emblem-star star-two">✧</span>
+        <span class="emblem-star star-three">✦</span>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <span>TAKUMA <b>21.1.228.1</b><span class="footer-separator">·</span>MINECRAFT <b>1.21.1</b></span>
+      <span class="footer-status">Le jeu s’ouvrira automatiquement <span aria-hidden="true">↗</span></span>
+    </footer>
+  </div>
+</body>
+</html>

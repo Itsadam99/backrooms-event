@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://skinmc.net; font-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'">
+  <title>Takuma Launcher</title>
+  <link rel="stylesheet" href="ui/vendor/poppins-font.css"><link rel="stylesheet" href="ui/launcher.css">
+  <script defer src="ui/vendor/lucide.min.js"></script><script defer src="ui/launcher.js"></script>
+</head>
+<body>
+  <header class="titlebar">
+    <div class="window-controls"><button id="btn-minimize" aria-label="Réduire"><i data-lucide="minus"></i></button><button id="btn-maximize" aria-label="Agrandir"><i data-lucide="square"></i></button><button id="btn-close" class="window-close" aria-label="Fermer le launcher"><i data-lucide="x"></i></button></div>
+  </header>
+  <div class="app-shell">
+    <nav class="nav-rail" aria-label="Navigation principale">
+      <button class="brand-mark" data-page="home" aria-label="Accueil Takuma"><img src="logo.png" alt=""></button>
+      <div class="rail-divider"></div>
+      <div class="rail-pages">
+        <button class="rail-link active" data-page="home" aria-current="page" aria-label="Accueil" data-tooltip="Accueil"><i data-lucide="house"></i></button>
+        <button class="rail-link" data-page="discover" aria-label="Takuma Client" data-tooltip="Takuma Client"><i data-lucide="box"></i></button>
+        <button class="rail-link" data-page="news" aria-label="Actualités" data-tooltip="Actualités"><i data-lucide="list-video"></i></button>
+        <button class="rail-link" id="btn-settings" data-page="settings" aria-label="Paramètres" data-tooltip="Paramètres"><i data-lucide="settings"></i></button>
+      </div>
+      <div class="rail-spacer"></div>
+      <button class="rail-account" data-account aria-label="Mon compte" data-tooltip="Mon compte"><span class="avatar"><span data-avatar-letter>T</span><img data-avatar hidden alt=""></span><span id="rail-presence" class="account-presence" aria-hidden="true"></span></button>
+      <button class="rail-link rail-logout" id="rail-logout" aria-label="Se déconnecter" data-tooltip="Se déconnecter" disabled><i data-lucide="log-out"></i></button>
+    </nav>
+    <main class="main-stage" id="main-stage">
+      <section class="page home-page" id="page-home" aria-label="Accueil">
+        <div class="hero-art" aria-hidden="true"></div><div class="hero-wash" aria-hidden="true"></div>
+        <div class="br-fx" aria-hidden="true"><span class="br-rec">● REC</span><span class="br-clock" id="br-clock">00:00:00</span><span class="br-level">LEVEL 0</span></div>
+        <div class="launch-column">
+          <div class="profile-switch" role="radiogroup" aria-label="Choisir le jeu">
+            <button type="button" role="radio" data-profile="uhc" aria-checked="true">Takuma UHC</button>
+            <button type="button" role="radio" data-profile="backrooms" aria-checked="false">Backrooms <span class="event-tag">Event</span></button>
+          </div>
+          <div class="eyebrow welcome-label" id="welcome-label">BIENVENUE SUR</div>
+          <h1 id="home-title">Takuma</h1>
+          <p class="br-pitch" id="br-pitch" hidden>Quatre joueurs, quatre rôles, une seule vie. Minecraft 1.20.1 · Fabric.</p>
+          <div class="launch-controls">
+            <div class="play-row"><button class="play-button" id="btn-play" disabled><i data-lucide="play"></i><span id="play-label">Connexion…</span></button><button class="square-button game-settings" data-page="settings" aria-label="Régler le jeu"><i data-lucide="settings"></i></button></div>
+            <div class="launch-status" id="launch-status" role="status" hidden><span class="status-dot"></span><span id="launch-status-text"></span></div>
+            <div class="download-track" id="download-track" role="progressbar" aria-label="Préparation du jeu" hidden><span id="download-fill"></span></div>
+          </div>
+        </div>
+        <section class="home-stories" aria-labelledby="stories-heading">
+          <h2 class="eyebrow" id="stories-heading">ACTUALITÉS</h2>
+          <div class="stories-grid br-stories" hidden>
+            <button class="story-card" data-article="br-guide"><img src="ressource/backrooms/card-guide.jpg" alt=""><span class="story-shade"></span><span class="story-copy"><strong>L’event Backrooms</strong><small>Énigmes, alliances et trahisons</small></span><i data-lucide="chevron-right"></i></button>
+            <button class="story-card" data-article="br-roles"><img src="ressource/backrooms/card-roles.jpg" alt=""><span class="story-shade"></span><span class="story-copy"><strong>Quatre rôles</strong><small>Caméra, radio, carte, électricien</small></span><i data-lucide="chevron-right"></i></button>
+            <button class="story-card" data-article="br-life"><img src="ressource/backrooms/card-life.jpg" alt=""><span class="story-shade"></span><span class="story-copy"><strong>Une seule vie</strong><small>Sauf si le Skinwalker te prend</small></span><i data-lucide="chevron-right"></i></button>
+          </div>
+          <div class="stories-grid uhc-stories">
+            <button class="story-card" data-article="jjk"><img src="news1.png" alt=""><span class="story-shade"></span><span class="story-copy"><strong>Jujutsu Kaisen UHC</strong><small>Le nouveau mode de Takuma</small></span><i data-lucide="chevron-right"></i></button>
+            <button class="story-card" data-article="lobby"><img src="news2.png" alt=""><span class="story-shade"></span><span class="story-copy"><strong>Nouveau lobby</strong><small>Menus, Lootbox et Arène</small></span><i data-lucide="chevron-right"></i></button>
+            <button class="story-card" data-community><img src="news3.png" alt=""><span class="story-shade"></span><span class="story-copy"><strong>Discord</strong><small>Rejoindre la communauté</small></span><i data-lucide="external-link"></i></button>
+          </div>
+        </section>
+      </section>
+      <section class="page inner-page" id="page-news" aria-labelledby="news-title" hidden>
+        <div class="page-heading"><span class="eyebrow">L’UNIVERS TAKUMA</span><h1 id="news-title">Actualités</h1><p>Votre rendez-vous avec Takuma et sa communauté.</p></div>
+        <div class="discover-grid news-grid">
+          <button class="feature-story" data-article="jjk"><img src="news1.png" alt=""><div><span class="eyebrow">NOUVEAU MODE</span><h2>Jujutsu Kaisen UHC</h2><p>Techniques maudites, Extensions du territoire et Fléaux.</p><span class="read-link">Découvrir <i data-lucide="arrow-right"></i></span></div></button>
+          <button class="feature-story" data-article="lobby"><img src="news2.png" alt=""><div><span class="eyebrow">LE LOBBY</span><h2>Nouveau lobby</h2><p>Menus redessinés, Lootbox et Arène.</p><span class="read-link">En savoir plus <i data-lucide="arrow-right"></i></span></div></button>
+          <button class="feature-story" data-community><img src="news3.png" alt=""><div><span class="eyebrow">LA COMMUNAUTÉ</span><h2>Rejoindre Discord</h2><p>Un espace pour se retrouver et jouer ensemble.</p><span class="read-link">Rejoindre <i data-lucide="external-link"></i></span></div></button>
+        </div>
+      </section>
+      <section class="page inner-page" id="page-discover" aria-labelledby="discover-title" hidden>
+        <div class="page-heading"><span class="eyebrow">L’UNIVERS TAKUMA</span><h1 id="discover-title">Votre prochaine partie<br>commence ici.</h1><p>Un espace pour jouer, configurer votre client et retrouver votre univers.</p></div>
+        <div class="discover-grid">
+          <button class="feature-story" data-article="universe"><img src="news1.png" alt=""><div><span class="eyebrow">L’UNIVERS</span><h2>Bienvenue sur Takuma.</h2><p>Retrouvez Minecraft et l’univers UHC de Takuma.</p><span class="read-link">Découvrir <i data-lucide="arrow-up-right"></i></span></div></button>
+          <button class="feature-story" data-article="modules"><img src="news2.png" alt=""><div><span class="eyebrow">LE CLIENT</span><h2>Vos réglages. Votre jeu.</h2><p>Un menu pour vos modules, vos profils et votre HUD.</p><span class="read-link">Explorer <i data-lucide="arrow-up-right"></i></span></div></button>
+          <button class="feature-story feature-wide" data-article="identity"><img src="news3.png" alt=""><div><span class="eyebrow">PERSONNALISATION</span><h2>Une identité qui vous ressemble.</h2><p>Retrouvez vos cosmétiques directement dans le vestiaire en jeu.</p><span class="read-link">Voir le guide <i data-lucide="arrow-up-right"></i></span></div></button>
+        </div>
+      </section>
+      <section class="page inner-page" id="page-settings" aria-labelledby="settings-title" hidden>
+        <div class="page-heading"><span class="eyebrow">VOTRE CLIENT</span><h1 id="settings-title">Paramètres</h1><p>Préparez Minecraft pour votre prochaine partie.</p></div>
+        <form id="settings-form">
+          <section class="settings-section"><div class="settings-section-title"><i data-lucide="memory-stick"></i><h2>Performances</h2></div><div class="setting-heading"><label for="ramInput">Mémoire allouée</label><output id="ramDisplay" for="ramInput">4 Go</output></div><p class="setting-description">La mémoire réservée à Minecraft pendant le jeu.</p><input id="ramInput" type="range" min="2" max="16" step="1" value="4"><div class="range-labels"><span>2 Go</span><span id="ram-system-label">Mémoire disponible</span><span id="ram-max-label">16 Go</span></div></section>
+          <section class="settings-section"><div class="settings-section-title"><i data-lucide="monitor"></i><h2>Affichage</h2></div><div class="resolution-fields"><label for="widthInput">Largeur<div class="number-field"><input id="widthInput" type="number" min="640" max="7680" step="1" value="1280" required><span>px</span></div></label><span class="resolution-times">×</span><label for="heightInput">Hauteur<div class="number-field"><input id="heightInput" type="number" min="360" max="4320" step="1" value="720" required><span>px</span></div></label></div><label class="switch-row" for="fullscreenInput"><span><strong>Plein écran</strong><small>Ouvrir Minecraft sur tout l’écran.</small></span><input id="fullscreenInput" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"></span></label></section>
+          <section class="settings-section setting-folder"><div><h2>Fichiers du jeu</h2><p class="setting-description">Accédez aux captures, mondes et journaux de Minecraft.</p></div><button type="button" class="secondary-button" data-open-folder><i data-lucide="folder-open"></i> Ouvrir</button></section>
+          <div class="form-error" id="settings-error" role="alert" hidden></div><footer class="settings-footer"><span id="settings-feedback" role="status">Les changements s’appliquent au prochain lancement.</span><button class="primary-button" id="btn-save-settings" type="submit">Enregistrer</button></footer>
+        </form>
+        <footer class="launcher-meta"><button class="text-link" type="button" data-page="help"><i data-lucide="circle-help"></i> Aide</button><span id="launcher-version">Launcher</span><p id="updater-status" role="status"></p></footer>
+      </section>
+      <section class="page inner-page" id="page-help" aria-labelledby="help-title" hidden>
+        <div class="page-heading"><span class="eyebrow">UN COUP DE MAIN</span><h1 id="help-title">Prêt à jouer ?</h1><p>Les réponses utiles pour profiter de Takuma.</p></div>
+        <div class="help-list">
+          <details open><summary>Comment lancer ma première partie ?<i data-lucide="plus"></i></summary><p>Connectez votre compte Microsoft possédant Minecraft Java, puis cliquez sur Jouer. Le launcher prépare automatiquement Minecraft, Takuma Client et Java avant le lancement.</p><button class="text-link" data-page="home">Retourner à l’accueil <i data-lucide="arrow-right"></i></button></details>
+          <details><summary>Où retrouver mes modules et mes cosmétiques ?<i data-lucide="plus"></i></summary><p>En jeu, ouvrez le menu Takuma avec Maj droite. Vous pouvez y régler vos modules, modifier le HUD et accéder à vos cosmétiques. Le vestiaire est également accessible depuis le menu principal du jeu.</p></details>
+          <details><summary>Comment régler la mémoire du jeu ?<i data-lucide="plus"></i></summary><p>Dans les paramètres, adaptez la mémoire allouée à votre ordinateur et à votre partie. Conservez de la mémoire pour Windows et vos autres applications. Les changements seront utilisés au prochain lancement.</p><button class="text-link" data-page="settings">Ouvrir les paramètres <i data-lucide="arrow-right"></i></button></details>
+          <details><summary>Le jeu ne démarre pas, que faire ?<i data-lucide="plus"></i></summary><p>Vérifiez votre connexion et les réglages de mémoire, puis réessayez. Le dossier du jeu contient les journaux dans « logs » et les rapports d’erreur dans « crash-reports », lorsqu’ils existent.</p><button class="text-link" data-open-folder>Ouvrir le dossier du jeu <i data-lucide="folder-open"></i></button></details>
+          <details><summary>C’est quoi le profil Backrooms ?<i data-lucide="plus"></i></summary><p>C’est le profil de l’event Backrooms : Minecraft 1.20.1 avec Fabric et les mods de l’event, dans un dossier séparé. Il ne touche ni à ton profil Takuma UHC, ni à tes réglages. Choisis-le sur l’accueil, puis clique sur Jouer. Le mod ne fonctionne pas sur Mac, et il faut un micro pour jouer avec ton escouade.</p></details>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="account-dialog" class="account-dialog"><button class="dialog-close square-button" data-close-dialog aria-label="Fermer"><i data-lucide="x"></i></button><img class="dialog-logo" src="logo.png" alt="Takuma"><span class="eyebrow">VOTRE COMPTE MINECRAFT</span><h2 id="account-title">Bienvenue sur Takuma.</h2><p id="account-description">Connectez votre compte Microsoft pour retrouver Minecraft et lancer votre prochaine partie.</p><div id="account-connected" hidden><div class="account-name"><span class="avatar"><span data-avatar-letter>T</span><img data-avatar hidden alt=""></span><strong data-username></strong><span class="account-badge"><i data-lucide="check"></i> Connecté</span></div><button class="secondary-button logout-button" id="btn-logout-settings"><i data-lucide="log-out"></i> Se déconnecter</button></div><div id="account-guest"><button class="microsoft-button" id="btn-login"><span class="microsoft-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="login-label">Continuer avec Microsoft</span></button><small>Un compte possédant Minecraft Java est nécessaire.</small></div><div id="login-error" class="form-error" role="alert" hidden></div></dialog>
+  <dialog id="article-dialog" class="article-dialog"><button class="dialog-close square-button" data-close-dialog aria-label="Fermer"><i data-lucide="x"></i></button><img id="article-image" src="news1.png" alt=""><div class="article-body"><span class="eyebrow" id="article-category"></span><h2 id="article-title"></h2><div id="article-content"></div><button class="primary-button" data-close-dialog>Compris <i data-lucide="arrow-right"></i></button></div></dialog>
+  <dialog id="community-dialog" class="community-dialog"><button class="dialog-close square-button" data-close-dialog aria-label="Fermer"><i data-lucide="x"></i></button><i class="community-icon" data-lucide="messages-square"></i><span class="eyebrow">LA COMMUNAUTÉ TAKUMA</span><h2 id="community-title">Retrouvons-nous sur Discord.</h2><p id="community-description">Le lien d’invitation Discord n’est pas encore disponible.</p><button class="primary-button" data-close-dialog>Compris</button></dialog>
+  <div class="toast" id="toast" role="status" hidden><i data-lucide="check"></i><span></span></div>
+</body></html>

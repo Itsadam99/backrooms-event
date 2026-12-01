@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Takuma Launcher — Installation</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+        body {
+            width: 820px; height: 520px; overflow: hidden;
+            background: #080b10; color: #fff; user-select: none;
+            display: flex;
+        }
+
+        /* ── SIDEBAR ── */
+        .sidebar {
+            width: 260px; min-width: 260px; height: 100%;
+            background: linear-gradient(160deg, #0d1117 0%, #080b10 100%);
+            border-right: 1px solid rgba(255,255,255,0.06);
+            display: flex; flex-direction: column;
+            padding: 0 0 28px 0; position: relative; overflow: hidden;
+            -webkit-app-region: drag;
+        }
+
+        .sidebar::before {
+            content: '';
+            position: absolute; bottom: -60px; left: -60px;
+            width: 260px; height: 260px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(34,197,94,0.08) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .sidebar-titlebar {
+            display: flex; justify-content: flex-end; padding: 8px 8px 0 0;
+            -webkit-app-region: drag;
+        }
+        .titlebar-btn {
+            -webkit-app-region: no-drag;
+            width: 36px; height: 28px; background: transparent; border: none;
+            color: rgba(255,255,255,0.3); font-size: 12px; cursor: pointer;
+            border-radius: 6px; transition: 0.2s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .titlebar-btn:hover { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.8); }
+        .titlebar-btn.close:hover { background: #e81123; color: #fff; }
+
+        .sidebar-brand {
+            display: flex; flex-direction: column; align-items: center;
+            padding: 20px 24px 32px 24px; border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .sidebar-logo {
+            width: 60px; height: 60px; object-fit: contain; margin-bottom: 14px;
+            filter: drop-shadow(0 0 16px rgba(34,197,94,0.25));
+        }
+        .sidebar-title {
+            font-size: 16px; font-weight: 800; letter-spacing: 2px;
+            text-align: center; color: #fff;
+        }
+        .sidebar-sub {
+            font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.35);
+            letter-spacing: 2px; text-transform: uppercase; margin-top: 4px;
+            text-align: center;
+        }
+
+        /* Step nav */
+        .steps-nav {
+            flex: 1; display: flex; flex-direction: column; padding: 24px 20px; gap: 6px;
+        }
+        .nav-step {
+            display: flex; align-items: center; gap: 14px; padding: 10px 12px;
+            border-radius: 10px; transition: all 0.3s;
+        }
+        .nav-step.active { background: rgba(34,197,94,0.1); }
+
+        .nav-dot {
+            width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+            background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.1);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.3);
+            transition: all 0.4s;
+        }
+        .nav-step.active .nav-dot {
+            background: rgba(34,197,94,0.15); border-color: #22c55e;
+            color: #22c55e; box-shadow: 0 0 12px rgba(34,197,94,0.3);
+        }
+        .nav-step.done .nav-dot {
+            background: #16a34a; border-color: #16a34a; color: #fff;
+        }
+
+        .nav-label {
+            font-size: 13px; font-weight: 600;
+            color: rgba(255,255,255,0.3); transition: color 0.3s;
+        }
+        .nav-step.active .nav-label { color: #fff; }
+        .nav-step.done .nav-label { color: rgba(255,255,255,0.5); }
+
+        .sidebar-version {
+            padding: 0 24px; font-size: 11px; font-weight: 500;
+            color: rgba(255,255,255,0.2); letter-spacing: 1px;
+        }
+
+        /* ── CONTENT AREA ── */
+        .content {
+            flex: 1; height: 100%;
+            background: linear-gradient(135deg, #0b0f16 0%, #080b10 100%);
+            position: relative; overflow: hidden;
+        }
+
+        .content::before {
+            content: '';
+            position: absolute; top: -100px; right: -100px;
+            width: 400px; height: 400px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(34,197,94,0.04) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .content::after {
+            content: '';
+            position: absolute; bottom: -60px; left: 30%;
+            width: 300px; height: 300px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(34,197,94,0.03) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        /* Grid overlay */
+        .grid-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+            background-size: 36px 36px;
+            pointer-events: none; z-index: 0;
+        }
+
+        /* Steps */
+        .steps-stack {
+            position: relative; z-index: 1;
+            width: 100%; height: 100%;
+            display: grid; grid-template-areas: "stack";
+        }
+        .step {
+            grid-area: stack;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: flex-start;
+            padding: 40px 44px;
+            opacity: 0; pointer-events: none;
+            transform: translateX(20px);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+        .step.active {
+            opacity: 1; pointer-events: auto; transform: translateX(0);
+        }
+        .step.exit {
+            opacity: 0; transform: translateX(-20px);
+        }
+
+        /* Typography */
+        .step-label {
+            font-size: 10px; font-weight: 700; letter-spacing: 3px;
+            color: #22c55e; text-transform: uppercase; margin-bottom: 10px;
+        }
+        .step-title {
+            font-size: 26px; font-weight: 800; letter-spacing: 1px;
+            line-height: 1.1; margin-bottom: 8px;
+        }
+        .step-desc {
+            font-size: 13px; color: rgba(255,255,255,0.45); font-weight: 500;
+            line-height: 1.6; max-width: 340px;
+        }
+
+        /* Buttons */
+        .btn-primary {
+            background: linear-gradient(180deg, #16a34a 0%, #059669 100%);
+            color: #fff; border: none; padding: 13px 36px;
+            border-radius: 11px; cursor: pointer; font-weight: 700;
+            font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase;
+            transition: all 0.25s; box-shadow: 0 4px 20px rgba(16,185,129,0.3);
+            display: inline-flex; align-items: center; gap: 10px;
+            font-family: 'Poppins', sans-serif;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px); box-shadow: 0 8px 28px rgba(16,185,129,0.45);
+            background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+        }
+        .btn-primary:active { transform: translateY(0); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.6); padding: 11px 28px;
+            border-radius: 10px; cursor: pointer; font-weight: 600;
+            font-size: 13px; transition: all 0.2s; font-family: 'Poppins', sans-serif;
+        }
+        .btn-secondary:hover { background: rgba(255,255,255,0.1); color: #fff; }
+
+        /* Directory input */
+        .input-section { margin-top: 28px; width: 100%; max-width: 380px; }
+        .input-label {
+            font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.35);
+            text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px;
+            display: block;
+        }
+        .dir-row { display: flex; gap: 8px; }
+        .dir-input {
+            flex: 1; background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1); color: #fff;
+            padding: 11px 14px; border-radius: 10px; font-size: 12px;
+            font-family: 'Poppins', sans-serif; outline: none;
+            transition: border-color 0.2s; min-width: 0;
+        }
+        .dir-input:focus { border-color: rgba(34,197,94,0.5); }
+        .btn-browse {
+            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.7); padding: 11px 14px; border-radius: 10px;
+            cursor: pointer; font-size: 12px; transition: all 0.2s; white-space: nowrap;
+            font-family: 'Poppins', sans-serif;
+        }
+        .btn-browse:hover { background: rgba(255,255,255,0.12); color: #fff; }
+
+        .disk-info {
+            margin-top: 8px; font-size: 11px; color: rgba(255,255,255,0.25);
+            display: flex; align-items: center; gap: 6px;
+        }
+
+        /* Progress */
+        .progress-section { width: 100%; max-width: 380px; margin-top: 32px; }
+        .progress-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 10px;
+        }
+        .progress-status-text {
+            font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.6);
+        }
+        .progress-pct {
+            font-size: 13px; font-weight: 700; color: #22c55e;
+        }
+        .progress-track {
+            width: 100%; height: 6px; background: rgba(255,255,255,0.07);
+            border-radius: 3px; overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%; width: 0%;
+            background: linear-gradient(90deg, #16a34a, #22c55e);
+            border-radius: 3px; transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 8px rgba(34,197,94,0.6);
+        }
+        .progress-sub {
+            margin-top: 8px; font-size: 11px; color: rgba(255,255,255,0.2);
+            font-weight: 500;
+        }
+
+        /* Spinner */
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .spinner {
+            display: inline-block; animation: spin 0.8s linear infinite;
+        }
+
+        /* Success */
+        .success-circle {
+            width: 72px; height: 72px; border-radius: 50%;
+            background: rgba(34,197,94,0.1); border: 2px solid rgba(34,197,94,0.3);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 30px; color: #22c55e; margin-bottom: 24px;
+            box-shadow: 0 0 30px rgba(34,197,94,0.15);
+            animation: scaleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        @keyframes scaleIn {
+            from { transform: scale(0); opacity: 0; }
+            to   { transform: scale(1); opacity: 1; }
+        }
+
+        .btn-row { display: flex; flex-direction: column; gap: 10px; margin-top: 32px; }
+
+        /* Feature tags */
+        .features { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
+        .feature-tag {
+            background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+            padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 600;
+            color: rgba(255,255,255,0.4); display: flex; align-items: center; gap: 6px;
+        }
+        .feature-tag i { color: #22c55e; font-size: 10px; }
+
+        .divider { width: 40px; height: 2px; background: #22c55e; border-radius: 2px; margin: 16px 0; opacity: 0.6; }
+
+        .error-msg {
+            margin-top: 12px; font-size: 12px; color: #f87171;
+            display: none; align-items: center; gap: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ── -->
+<div class="sidebar">
+    <div class="sidebar-titlebar">
+        <button class="titlebar-btn" onclick="window.installer.minimize()"><i class="fa-solid fa-minus"></i></button>
+        <button class="titlebar-btn close" onclick="window.installer.close()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <div class="sidebar-brand">
+        <img id="sidebar-logo" src="" class="sidebar-logo" alt="Takuma">
+        <div class="sidebar-title">TAKUMA</div>
+        <div class="sidebar-sub">Installation</div>
+    </div>
+
+    <nav class="steps-nav">
+        <div class="nav-step active" id="nav-1">
+            <div class="nav-dot">1</div>
+            <span class="nav-label">Bienvenue</span>
+        </div>
+        <div class="nav-step" id="nav-2">
+            <div class="nav-dot">2</div>
+            <span class="nav-label">Dossier</span>
+        </div>
+        <div class="nav-step" id="nav-3">
+            <div class="nav-dot">3</div>
+            <span class="nav-label">Installation</span>
+        </div>
+        <div class="nav-step" id="nav-4">
+            <div class="nav-dot">4</div>
+            <span class="nav-label">Terminé</span>
+        </div>
+    </nav>
+
+    <div class="sidebar-version">VERSION 1.0.30-backrooms.9</div>
+</div>
+
+<!-- ── CONTENT ── -->
+<div class="content">
+    <div class="grid-overlay"></div>
+
+    <div class="steps-stack">
+
+        <!-- Step 1 : Bienvenue -->
+        <div class="step active" id="step-1">
+            <div class="step-label">Assistant d'installation</div>
+            <div class="step-title">Bienvenue dans<br>Takuma Launcher</div>
+            <div class="divider"></div>
+            <p class="step-desc">
+                Installez le launcher officiel de Takuma UHC sur votre ordinateur et rejoignez la communauté.
+            </p>
+            <div class="features">
+                <div class="feature-tag"><i class="fa-solid fa-circle-check"></i> NeoForge intégré</div>
+                <div class="feature-tag"><i class="fa-solid fa-circle-check"></i> Java automatique</div>
+                <div class="feature-tag"><i class="fa-solid fa-circle-check"></i> Mises à jour auto</div>
+            </div>
+            <button class="btn-primary" onclick="goToStep(2)" style="margin-top: 32px;">
+                Commencer <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+
+        <!-- Step 2 : Dossier -->
+        <div class="step" id="step-2">
+            <div class="step-label">Étape 2 sur 3</div>
+            <div class="step-title">Dossier<br>d'installation</div>
+            <div class="divider"></div>
+            <p class="step-desc">Choisissez l'emplacement où Takuma Launcher sera installé.</p>
+
+            <div class="input-section">
+                <label class="input-label">Emplacement</label>
+                <div class="dir-row">
+                    <input type="text" class="dir-input" id="dir-input" readonly>
+                    <button class="btn-browse" onclick="pickFolder()">
+                        <i class="fa-solid fa-folder-open"></i>
+                    </button>
+                </div>
+                <div class="disk-info">
+                    <i class="fa-solid fa-hard-drive"></i>
+                    Espace requis : ~350 Mo
+                </div>
+            </div>
+
+            <button class="btn-primary" onclick="startInstall()" style="margin-top: 28px;" id="btn-install">
+                <i class="fa-solid fa-download"></i> Installer
+            </button>
+        </div>
+
+        <!-- Step 3 : Installation -->
+        <div class="step" id="step-3">
+            <div class="step-label">Installation en cours</div>
+            <div class="step-title">Patienter...</div>
+            <div class="divider"></div>
+            <p class="step-desc" id="install-desc">Extraction et copie des fichiers en cours.</p>
+
+            <div class="progress-section">
+                <div class="progress-header">
+                    <span class="progress-status-text" id="progress-status">Préparation...</span>
+                    <span class="progress-pct" id="progress-pct">0%</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+                <div class="progress-sub" id="progress-sub">Initialisation de l'installation...</div>
+            </div>
+
+            <div class="error-msg" id="error-msg">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span id="error-text">Une erreur est survenue.</span>
+            </div>
+        </div>
+
+        <!-- Step 4 : Terminé -->
+        <div class="step" id="step-4">
+            <div class="success-circle"><i class="fa-solid fa-check"></i></div>
+            <div class="step-label">Terminé</div>
+            <div class="step-title">Installation<br>réussie !</div>
+            <div class="divider"></div>
+            <p class="step-desc">Takuma Launcher est installé et prêt à l'emploi. Bonne partie !</p>
+
+            <div class="btn-row">
+                <button class="btn-primary" onclick="launchAndExit()">
+                    <i class="fa-solid fa-play"></i> Lancer Takuma Launcher
+                </button>
+                <button class="btn-secondary" onclick="window.installer.close()">Fermer</button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    let currentStep = 1;
+    let installDir  = '';
+
+    /* ── Navigation ── */
+    function updateNav(step) {
+        for (let i = 1; i <= 4; i++) {
+            const el = document.getElementById(`nav-${i}`);
+            el.className = 'nav-step';
+            if (i < step)       el.classList.add('done');
+            else if (i === step) el.classList.add('active');
+        }
+    }
+
+    function goToStep(step) {
+        const old = document.getElementById(`step-${currentStep}`);
+        old.classList.remove('active');
+        old.classList.add('exit');
+        setTimeout(() => old.classList.remove('exit'), 400);
+
+        currentStep = step;
+        updateNav(step);
+
+        setTimeout(() => {
+            document.getElementById(`step-${step}`).classList.add('active');
+        }, 80);
+    }
+
+    /* ── Init ── */
+    window.addEventListener('DOMContentLoaded', async () => {
+        const [def, iconPath] = await Promise.all([
+            window.installer.getDefaultPath(),
+            window.installer.getIconPath()
+        ]);
+        document.getElementById('dir-input').value = def;
+        installDir = def;
+        document.getElementById('sidebar-logo').src = iconPath;
+    });
+
+    /* ── Folder picker ── */
+    async function pickFolder() {
+        const folder = await window.installer.pickFolder();
+        if (folder) {
+            installDir = folder;
+            document.getElementById('dir-input').value = folder;
+        }
+    }
+
+    /* ── Installation ── */
+    const PROGRESS_STEPS = [
+        { pct: 8,  status: 'Démarrage...',         sub: 'Lancement du processus d\'installation...' },
+        { pct: 22, status: 'Extraction...',          sub: 'Décompression des fichiers du launcher...' },
+        { pct: 45, status: 'Copie des fichiers...',  sub: 'Installation de Takuma Launcher...' },
+        { pct: 65, status: 'Configuration...',       sub: 'Application des paramètres système...' },
+        { pct: 80, status: 'Raccourcis...',           sub: 'Création des raccourcis bureau et menu Démarrer...' },
+        { pct: 92, status: 'Finalisation...',         sub: 'Nettoyage des fichiers temporaires...' },
+    ];
+
+    async function startInstall() {
+        installDir = document.getElementById('dir-input').value.trim();
+        if (!installDir) return;
+
+        document.getElementById('btn-install').disabled = true;
+        goToStep(3);
+
+        let idx = 0;
+        const setProgress = (pct, status, sub) => {
+            document.getElementById('progress-fill').style.width  = pct + '%';
+            document.getElementById('progress-pct').textContent   = pct + '%';
+            document.getElementById('progress-status').textContent = status;
+            document.getElementById('progress-sub').textContent   = sub;
+        };
+
+        setProgress(PROGRESS_STEPS[0].pct, PROGRESS_STEPS[0].status, PROGRESS_STEPS[0].sub);
+
+        const interval = setInterval(() => {
+            if (idx < PROGRESS_STEPS.length - 1) {
+                idx++;
+                const s = PROGRESS_STEPS[idx];
+                setProgress(s.pct, s.status, s.sub);
+            }
+        }, 2200);
+
+        try {
+            await window.installer.install(installDir);
+            clearInterval(interval);
+            setProgress(100, 'Terminé !', '');
+            setTimeout(() => goToStep(4), 900);
+        } catch (err) {
+            clearInterval(interval);
+            const errEl = document.getElementById('error-msg');
+            document.getElementById('error-text').textContent = err.message || 'Erreur inconnue.';
+            errEl.style.display = 'flex';
+            document.getElementById('btn-install').disabled = false;
+        }
+    }
+
+    /* ── Launch ── */
+    function launchAndExit() {
+        window.installer.launchApp(installDir);
+    }
+</script>
+</body>
+</html>

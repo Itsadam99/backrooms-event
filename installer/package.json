@@ -1,0 +1,45 @@
+{
+  "name": "takuma-installer",
+  "version": "1.0.30-backrooms.9",
+  "description": "Installeur officiel de Takuma Launcher",
+  "main": "main.js",
+  "author": "Takuma",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win"
+  },
+  "build": {
+    "appId": "fr.takuma.installer",
+    "productName": "Takuma Launcher Setup",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "portable",
+      "icon": "../ressource/icone.ico",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "extraResources": [
+      {
+        "from": "../dist/Takuma Launcher Setup 1.0.30-backrooms.9.exe",
+        "to": "setup.exe"
+      },
+      {
+        "from": "../ressource/icone.png",
+        "to": "icone.png"
+      }
+    ],
+    "files": [
+      "main.js",
+      "preload.js",
+      "setup.html"
+    ]
+  },
+  "devDependencies": {
+    "electron": "28.3.3",
+    "electron-builder": "^24.9.1"
+  },
+  "allowScripts": {
+    "electron@28.3.3": true
+  }
+}
