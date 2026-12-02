@@ -1,0 +1,7 @@
+Visuels du profil Backrooms
+
+Les images de ce dossier sont des captures d'une scène 3D construite avec des textures
+extraites du mod « Backrooms Found Footage » (SPBackrooms-Revamped) de SpacePotato :
+https://github.com/SpacePotatoee/SPBackrooms-Revamped
+Ces textures sont distribuées sous la licence du mod (LGPL-3.0, GPL-3.0 dans le fichier
+LICENSE du jar 1.2.0). Le mod et ses auteurs ne sont pas liés à Takuma.

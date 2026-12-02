@@ -1,0 +1,9 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "takuma-backrooms:block/marker"
+      }
+    }
+  ]
+}

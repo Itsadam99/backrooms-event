@@ -1,0 +1,15 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "takuma-backrooms:inter.ttf",
+      "size": 9.0,
+      "oversample": 4.0,
+      "shift": [
+        0,
+        1
+      ],
+      "skip": ""
+    }
+  ]
+}

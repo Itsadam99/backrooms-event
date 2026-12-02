@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Objets en main, vue des autres</title>
+<style>
+  body { margin: 0; background: #2a2a2a; color: #ddd; font: 13px system-ui, sans-serif; }
+  #grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px; }
+  .cell { background: #4b6b8a; position: relative; }
+  .cell canvas { display: block; width: 100%; height: auto; }
+  .cell b { position: absolute; left: 6px; top: 4px; color: #fff; text-shadow: 0 1px 2px #000; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="items_bundle.js"></script>
+</head><body><div id="grid"></div>
+<script>
+// Reproduit le rendu d'un objet tenu en troisième personne (Minecraft 1.20.1) :
+// entité -> bras droit (pose ITEM) -> X-90, Y180, (1/16, 2/16, -10/16) -> transformation d'affichage -> modèle centré.
+const VIEW = new URLSearchParams(location.search).get('view') || 'front';
+const D = Math.PI / 180;
+function m4() { return new THREE.Matrix4(); }
+function T(x, y, z) { return m4().makeTranslation(x, y, z); }
+function S(x, y, z) { return m4().makeScale(x, y, z); }
+function E(x, y, z, order) { return m4().makeRotationFromEuler(new THREE.Euler(x, y, z, order)); }
+function mul(...ms) { const r = m4(); for (const m of ms) r.multiply(m); return r; }
+
+function entityRoot() { // LivingEntityRenderer : Y(180 - yaw), échelle -1,-1,1, joueur 0.9375, -1.501
+  return mul(E(0, Math.PI, 0, 'XYZ'), S(-1, -1, 1), S(0.9375, 0.9375, 0.9375), T(0, -1.501, 0));
+}
+const ARM = { pitch: -18 * D, yaw: 0, roll: 0.07 }; // pose ITEM au repos
+function part(pivot, rot) { return mul(T(pivot[0] / 16, pivot[1] / 16, pivot[2] / 16), E(rot.pitch, rot.yaw, rot.roll, 'ZYX')); }
+
+function box(from, size, color) {
+  const g = new THREE.BoxGeometry(size[0] / 16, size[1] / 16, size[2] / 16);
+  g.translate((from[0] + size[0] / 2) / 16, (from[1] + size[1] / 2) / 16, (from[2] + size[2] / 2) / 16);
+  return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color }));
+}
+
+function player(scene) {
+  const root = entityRoot();
+  const parts = [
+    [[0, 0, 0], { pitch: 0, yaw: 0, roll: 0 }, [-4, -8, -4], [8, 8, 8], 0xc69c6d],
+    [[0, 0, 0], { pitch: 0, yaw: 0, roll: 0 }, [-4, 0, -2], [8, 12, 4], 0x2b8c8c],
+    [[-5, 2, 0], ARM, [-3, -2, -2], [4, 12, 4], 0xc69c6d],
+    [[5, 2, 0], { pitch: 0, yaw: 0, roll: -0.07 }, [-1, -2, -2], [4, 12, 4], 0xc69c6d],
+    [[-1.9, 12, 0], { pitch: 0, yaw: 0, roll: 0 }, [-2, 0, -2], [4, 12, 4], 0x3c3caa],
+    [[1.9, 12, 0], { pitch: 0, yaw: 0, roll: 0 }, [-2, 0, -2], [4, 12, 4], 0x3c3caa],
+  ];
+  for (const [pv, rot, from, size, col] of parts) {
+    const m = box(from, size, col);
+    m.matrixAutoUpdate = false;
+    m.matrix.copy(mul(root, part(pv, rot)));
+    scene.add(m);
+  }
+  // Le poing : repère rouge à l'endroit où Minecraft accroche l'objet.
+  return mul(root, part([-5, 2, 0], ARM), E(-90 * D, 0, 0, 'XYZ'), E(0, 180 * D, 0, 'XYZ'), T(1 / 16, 2 / 16, -10 / 16));
+}
+
+function faceQuad(el, f) {
+  const [x0, y0, z0] = el.from, [x1, y1, z1] = el.to;
+  // coins dans l'ordre : haut-gauche, haut-droite, bas-droite, bas-gauche (vus de l'extérieur)
+  switch (f) {
+    case 'north': return [[x1, y1, z0], [x0, y1, z0], [x0, y0, z0], [x1, y0, z0]];
+    case 'south': return [[x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1]];
+    case 'east': return [[x1, y1, z1], [x1, y1, z0], [x1, y0, z0], [x1, y0, z1]];
+    case 'west': return [[x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0]];
+    case 'up': return [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]];
+    case 'down': return [[x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0]];
+  }
+}
+
+function itemMesh(entry, img) {
+  const tex = new THREE.Texture(img); tex.needsUpdate = true;
+  tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
+  const pos = [], uv = [], idx = [];
+  for (const el of entry.model.elements) {
+    let rot = null;
+    if (el.rotation) {
+      const a = el.rotation.angle * D, o = el.rotation.origin, ax = el.rotation.axis;
+      rot = p => {
+        const v = new THREE.Vector3(p[0] - o[0], p[1] - o[1], p[2] - o[2]);
+        v.applyAxisAngle(new THREE.Vector3(ax === 'x' ? 1 : 0, ax === 'y' ? 1 : 0, ax === 'z' ? 1 : 0), a);
+        return [v.x + o[0], v.y + o[1], v.z + o[2]];
+      };
+    }
+    for (const f in el.faces) {
+      const q = faceQuad(el, f).map(p => rot ? rot(p) : p);
+      const [u0, v0, u1, v1] = el.faces[f].uv.map(k => k / 16);
+      const base = pos.length / 3;
+      q.forEach(p => pos.push(p[0], p[1], p[2]));
+      uv.push(u0, 1 - v0, u1, 1 - v0, u1, 1 - v1, u0, 1 - v1);
+      idx.push(base, base + 3, base + 2, base, base + 2, base + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, transparent: true, alphaTest: 0.1 }));
+}
+
+function display(d) {
+  const t = d.translation || [0, 0, 0], r = d.rotation || [0, 0, 0], s = d.scale || [1, 1, 1];
+  return mul(T(t[0] / 16, t[1] / 16, t[2] / 16), E(r[0] * D, r[1] * D, r[2] * D, 'XYZ'), S(s[0], s[1], s[2]), T(-0.5, -0.5, -0.5), S(1 / 16, 1 / 16, 1 / 16));
+}
+
+const grid = document.getElementById('grid');
+const names = Object.keys(window.ITEMS).filter(n => !/^morceau_cle_[2-5]$/.test(n));
+function loadImg(b64) { return new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = 'data:image/png;base64,' + b64; }); }
+Promise.all(names.map(n => loadImg(window.ITEMS[n].png))).then(imgs => names.forEach((name, k) => draw(name, imgs[k])));
+function draw(name, img) {
+  const entry = window.ITEMS[name];
+  const scene = new THREE.Scene();
+  scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.5); sun.position.set(-2, 4, 3); scene.add(sun);
+  const fist = player(scene);
+  const mesh = itemMesh(entry, img);
+  mesh.matrixAutoUpdate = false;
+  mesh.matrix.copy(mul(fist, display(entry.model.display.thirdperson_righthand)));
+  scene.add(mesh);
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.012), new THREE.MeshBasicMaterial({ color: 0xff2020 }));
+  dot.position.setFromMatrixPosition(fist); scene.add(dot);
+  const cam = new THREE.PerspectiveCamera(36, 1, 0.05, 20);
+  const hand = new THREE.Vector3().setFromMatrixPosition(fist);
+  if (VIEW === 'side') cam.position.set(hand.x - 1.25, hand.y + 0.25, hand.z + 0.1);
+  else if (VIEW === 'far') cam.position.set(-1.6, 1.6, 2.6);
+  else cam.position.set(hand.x - 0.75, hand.y + 0.35, hand.z + 1.05);
+  cam.lookAt(VIEW === 'far' ? new THREE.Vector3(0, 1.0, 0) : hand);
+  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  r.setSize(300, 300); r.setClearColor(0x4b6b8a); r.render(scene, cam);
+  const cell = document.createElement('div'); cell.className = 'cell';
+  const out = document.createElement('canvas'); out.width = 300; out.height = 300;
+  out.getContext('2d').drawImage(r.domElement, 0, 0);
+  r.dispose(); r.forceContextLoss();
+  cell.appendChild(out);
+  const b = document.createElement('b'); b.textContent = name; cell.appendChild(b);
+  grid.appendChild(cell);
+}
+window.ready = true;
+</script></body></html>

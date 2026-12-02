@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "takuma-backrooms",
+  "version": "${version}",
+  "name": "Takuma Backrooms",
+  "description": "Addons de l'event Backrooms de Takuma : escouades, rôles, morceaux de clé, cassettes, marquage, cage du Skinwalker, titres et régie.",
+  "authors": [
+    "Takuma"
+  ],
+  "license": "LGPL-3.0-only",
+  "icon": "assets/takuma-backrooms/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "fr.takuma.backrooms.TakumaBackrooms"
+    ],
+    "client": [
+      "fr.takuma.backrooms.client.TakumaBackroomsClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.11",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*",
+    "spb-revamped": "*"
+  },
+  "mixins": [
+    "takuma-backrooms.mixins.json"
+  ]
+}

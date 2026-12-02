@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "takuma-backrooms:block/caisse",
+    "side": "takuma-backrooms:block/caisse"
+  }
+}
