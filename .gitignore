@@ -1,0 +1,37 @@
+# Ce qui se refait tout seul
+.gradle/
+build/
+run/
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+__pycache__/
+
+# Mod : le jar de SP-Backrooms Revamped (116 Mo) se récupère à part, voir serveur/MODS.md
+mod/libs/
+mod/tools/items/items_bundle.js
+mod/tools/gui/preview*.png
+
+# Serveur : on ne garde que la config, les scripts et les guides
+serveur/backrooms/
+serveur/world*/
+serveur/libraries/
+serveur/versions/
+serveur/mods/
+serveur/logs/
+serveur/crash-reports/
+serveur/tacz/
+serveur/defaultconfigs/
+serveur/modernfix/
+serveur/.fabric/
+serveur/*.jar
+serveur/*.zip
+serveur/eula.txt
+serveur/ops.json
+serveur/whitelist.json
+serveur/banned-*.json
+serveur/usercache.json
+
+# Site : les notes internes restent hors du dépôt public
+site/com/
