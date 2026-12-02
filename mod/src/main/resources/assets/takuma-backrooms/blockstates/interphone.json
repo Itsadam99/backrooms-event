@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "takuma-backrooms:block/interphone",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "takuma-backrooms:block/interphone",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "takuma-backrooms:block/interphone",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "takuma-backrooms:block/interphone",
+      "y": 270
+    }
+  }
+}

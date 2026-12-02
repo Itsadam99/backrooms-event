@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "ouverte=false": {
+      "model": "takuma-backrooms:block/caisse"
+    },
+    "ouverte=true": {
+      "model": "takuma-backrooms:block/caisse_ouverte"
+    }
+  }
+}

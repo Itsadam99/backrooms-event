@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "takuma-backrooms:block/caisse_ouverte",
+    "bottom": "takuma-backrooms:block/caisse",
+    "side": "takuma-backrooms:block/caisse"
+  }
+}

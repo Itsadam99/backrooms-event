@@ -1,0 +1,29 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "fr.takuma.backrooms.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "TitleScreenMixin",
+    "GameRendererMixin",
+    "MouseMixin",
+    "MusicTrackerMixin",
+    "SplashOverlayMixin",
+    "ScreenBackgroundMixin",
+    "EntryListWidgetMixin",
+    "PressableWidgetMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "mixins": [
+    "MobEntityAccessor",
+    "BackroomsLevelMixin",
+    "SkinWalkerEntityMixin",
+    "KnifeBackstabMixin",
+    "Level0ScaresMixin"
+  ],
+  "server": [
+    "PlayerListEntryMixin"
+  ]
+}

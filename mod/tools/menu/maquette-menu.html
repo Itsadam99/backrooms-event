@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Takuma · Backrooms · maquette</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #dbg { position: fixed; left: 6px; bottom: 4px; color: #0008; font: 10px monospace; pointer-events: none; }
+  @font-face { font-family: 'InterV'; src: url(a/fonts/Inter.ttf); font-weight: 100 900; }
+  @font-face { font-family: 'PoppinsSB'; src: url(a/fonts/Poppins-SemiBold.ttf); font-weight: 600; }
+  @font-face { font-family: 'BarlowC'; src: url(a/fonts/BarlowCondensed-SemiBold.ttf); font-weight: 600; }
+  @font-face { font-family: 'PlexMono'; src: url(a/fonts/IBMPlexMono-SemiBold.ttf); font-weight: 600; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="dbg"></div>
+<script>
+// Maquette fidèle du menu en jeu. Unités = unités d'interface Minecraft (échelle 2 par défaut).
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const P = new URLSearchParams(location.search);
+const SCALE = +(P.get('scale') || 2);
+let W, H;
+function resize() { cv.width = innerWidth; cv.height = innerHeight; W = Math.floor(innerWidth / SCALE); H = Math.floor(innerHeight / SCALE); layout(); }
+
+// ------------------------------------------------------------------ ressources
+const img = n => { const i = new Image(); i.src = 'a/' + n; return i; };
+const T = { font: img('carre.png'), word: img('boot_wordmark2.png'), mojang: img('mojangstudios.png'), grain: img('grain.png'), kitsune: img('kitsune.png') };
+const ICON = {}; for (const n of ['close', 'gear', 'shirt', 'sliders', 'play', 'door', 'arrow', 'rec', 'layout']) ICON[n] = img('icons/' + n + '.png');
+// variantes de police : A Inter (launcher), B Poppins (comme TAKUMA), C condensée signalétique, D mono caméscope
+const FONTS = {
+  A: { fam: 'InterV', w: 650, btn: 8.5, tip: 6.5, osd: 7, track: .1, name: 'Inter' },
+  B: { fam: 'PoppinsSB', w: 600, btn: 8.5, tip: 6.5, osd: 7, track: .12, name: 'Poppins' },
+  C: { fam: 'BarlowC', w: 600, btn: 11, tip: 8.5, osd: 9, track: .08, name: 'Barlow Condensed' },
+  D: { fam: 'PlexMono', w: 600, btn: 8.5, tip: 6.5, osd: 7, track: .04, name: 'IBM Plex Mono' },
+};
+let FV = (P.get('font') || 'A').toUpperCase();
+const fontsReady = Promise.all(Object.values(FONTS).map(f => document.fonts.load(`${f.w} 40px ${f.fam}`)));
+const NF = 320, VFPS = 20;
+const FRAMES = []; for (let i = 0; i < NF; i++) FRAMES.push(img('video2/v' + String(i).padStart(3, '0') + '.jpg'));
+
+// ------------------------------------------------------------------ couleurs, courbes
+const C = { ink: '#16120A', paper: '#F3EEDF', yellow: '#F2CF4A', wall: '#E3CB72', red: '#EF323D', rec: '#E5322D', grey: '#9A937F' };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+const E = { outExpo: t => t >= 1 ? 1 : 1 - Math.pow(2, -10 * t), out3: t => 1 - Math.pow(1 - t, 3), inOut3: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+            outBack: t => { const c = 1.4, d = t - 1; return 1 + (c + 1) * d * d * d + c * d * d; } };
+const lerp = (a, b, k) => a + (b - a) * k;
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+
+const px = v => v * SCALE;
+function rect(x, y, w, h, col) { ctx.fillStyle = col; ctx.fillRect(px(x), px(y), px(w), px(h)); }
+function rrect(x, y, w, h, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(px(x), px(y), px(w), px(h), px(r)); ctx.fill(); }
+function rstroke(x, y, w, h, r, col) { ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(px(x) + .5, px(y) + .5, px(w) - 1, px(h) - 1, px(r)); ctx.stroke(); }
+
+// ------------------------------------------------------------------ police pixel carrée (cases de 16 px, hauteur 8)
+const ROWS = ["ÀÁÂÈÊËÍÓÔÕÚßãõğİ", "ıŒœŞşŴŵžȇ\0\0\0\0\0\0\0", "\0!\"#$%&'()*+,-./", "0123456789:;<=>?", "@ABCDEFGHIJKLMNO", "PQRSTUVWXYZ[\\]^_", "`abcdefghijklmno", "pqrstuvwxyz{|}~\0", "ÇüéâäàåçêëèïîìÄÅ", "ÉæÆôöòûùÿÖÜø£Ø×ƒ", "áíóúñÑªº¿®¬½¼¡«»"];
+const GL = {}; let glyphReady = false;
+function buildGlyphs() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d'); g.drawImage(T.font, 0, 0);
+  const d = g.getImageData(0, 0, 256, 256).data;
+  ROWS.forEach((row, r) => [...row].forEach((ch, k) => { if (ch === '\0') return; let w = 0;
+    for (let x = 15; x >= 0 && !w; x--) for (let y = 0; y < 16; y++) if (d[((r * 16 + y) * 256 + k * 16 + x) * 4 + 3] > 0) { w = x + 1; break; }
+    GL[ch] = { sx: k * 16, sy: r * 16, w: w || 6 }; }));
+  glyphReady = true;
+}
+const tintCache = {};
+function tinted(src, color, key) { const k = key + color; if (tintCache[k]) return tintCache[k];
+  const c = document.createElement('canvas'); c.width = src.naturalWidth || src.width; c.height = src.naturalHeight || src.height; const g = c.getContext('2d');
+  g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); return tintCache[k] = c; }
+const adv = ch => ch === ' ' ? 4 : (GL[ch] ? Math.floor(.5 + GL[ch].w * .5) + 1 : 4);
+const textW = (s, sp = 0) => { let w = 0; for (const ch of s) w += adv(ch) + sp; return w - sp; };
+function text(s, x, y, color, a = 1, sp = 0, reveal = 1) {
+  if (!glyphReady) return;
+  const f = tinted(T.font, color, 'f'); ctx.save(); ctx.globalAlpha *= a; ctx.imageSmoothingEnabled = false;
+  const n = Math.floor([...s].length * reveal); let xx = x, i = 0;
+  for (const ch of s) { if (i++ >= n) break; const g = GL[ch]; if (g) ctx.drawImage(f, g.sx, g.sy, 16, 16, Math.round(px(xx)), Math.round(px(y)), px(8), px(8)); xx += adv(ch) + sp; }
+  ctx.restore();
+}
+function icon(name, x, y, s, color, a = 1) { const i = ICON[name]; if (!i.complete) return; ctx.save(); ctx.globalAlpha *= a; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(tinted(i, color, 'i' + name), px(x), px(y), px(s), px(s)); ctx.restore(); }
+
+// texte lissé (comme en jeu, rendu à la vraie taille en pixels) : y = haut des capitales
+function setFont(sizeU) { const f = FONTS[FV]; ctx.font = `${f.w} ${px(sizeU)}px ${f.fam}`; ctx.letterSpacing = px(sizeU * f.track) + 'px'; }
+function capU(sizeU) { ctx.save(); setFont(sizeU); const c = ctx.measureText('H').actualBoundingBoxAscent / SCALE; ctx.restore(); return c; }
+function ttextW(s, sizeU) { ctx.save(); setFont(sizeU); const w = ctx.measureText(s).width / SCALE - sizeU * FONTS[FV].track; ctx.restore(); return w; }
+function ttext(s, x, y, color, sizeU, a = 1, reveal = 1) {
+  ctx.save(); setFont(sizeU); ctx.fillStyle = color; ctx.globalAlpha *= a; ctx.textBaseline = 'alphabetic';
+  const cap = ctx.measureText('H').actualBoundingBoxAscent;
+  ctx.fillText(s.slice(0, Math.floor(s.length * reveal)), Math.round(px(x)), Math.round(px(y) + cap)); ctx.restore();
+}
+
+// ------------------------------------------------------------------ souris
+let mx = -100, my = -100, pmx = 0, pmy = 0, down = false;
+cv.addEventListener('mousemove', e => { mx = e.clientX / SCALE; my = e.clientY / SCALE; });
+cv.addEventListener('mousedown', () => { down = true; });
+cv.addEventListener('mouseup', () => { down = false; const b = widgets.find(w => w.hover > .5); if (b) clickFx(b); });
+let clock = 0; const now = () => clock;
+
+// ------------------------------------------------------------------ vidéo de fond (fondu entre images voisines)
+function drawVideo(t, par, alpha = 1) {
+  const pos = (t / 1000 * VFPS) % NF, f0 = Math.floor(pos), f1 = (f0 + 1) % NF, k = pos - f0;
+  const s = Math.max(W / 1280, H / 720) * 1.07, vw = 1280 * s, vh = 720 * s;
+  const x = (W - vw) / 2 - par.x * 7, y = (H - vh) / 2 - par.y * 5;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = true;
+  if (FRAMES[f0].complete) ctx.drawImage(FRAMES[f0], px(x), px(y), px(vw), px(vh));
+  if (FRAMES[f1].complete) { ctx.globalAlpha = alpha * k; ctx.drawImage(FRAMES[f1], px(x), px(y), px(vw), px(vh)); }
+  ctx.restore();
+}
+
+// ------------------------------------------------------------------ logo : boîte du logo Mojang (même place, même échelle)
+function mojangBox() { const d = Math.min(W * .75, H) * .25; return { x: W / 2 - d * 2, y: H / 2 - d / 2, w: d * 4, h: d }; }
+function drawMojang(a = 1) { const b = mojangBox(); if (!T.mojang.complete) return; ctx.save(); ctx.globalAlpha = a; ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(T.mojang, 0, 0, 512, 256, px(b.x), px(b.y), px(b.w / 2), px(b.h)); ctx.drawImage(T.mojang, 0, 256, 512, 256, px(b.x + b.w / 2), px(b.y), px(b.w / 2), px(b.h)); ctx.restore(); }
+function wordBoot() { const b = mojangBox(); const w = Math.min(W * .8, b.w * 1.32); const h = w * 264 / 1558; return { x: W / 2 - w / 2, y: b.y + b.h * .5 - h * .52, w, h }; }
+function wordTitle() { const w = Math.min(W * .52, 340); const h = w * 264 / 1558; return { x: W / 2 - w / 2, y: Math.round(H * .27), w, h }; }
+function drawWord(box, color, a = 1, dx = 0) { if (!T.word.complete) return; ctx.save(); ctx.globalAlpha = a; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(tinted(T.word, color, 'w'), px(box.x + dx), px(box.y), px(box.w), px(box.h)); ctx.restore(); }
+
+function slices(intensity, t) {
+  if (intensity <= 0) return;
+  const n = 2 + Math.floor(intensity * 9);
+  for (let i = 0; i < n; i++) {
+    const r = Math.sin((Math.floor(t / 55) * 7.3 + i * 13.37) * 91.7) * .5 + .5;
+    const y = Math.floor(r * cv.height), h = Math.max(2, Math.floor((3 + r * 26) * intensity * SCALE));
+    const dx = Math.floor(Math.sin(i * 7.1 + Math.floor(t / 55) * 3.3) * 34 * intensity * SCALE);
+    try { ctx.drawImage(cv, 0, y, cv.width, h, dx, y, cv.width, h); } catch (e) {}
+  }
+}
+function rgbSplit(k) { if (k <= 0) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .35 * k;
+  ctx.drawImage(cv, px(-3 * k), 0); ctx.restore(); }
+
+// ------------------------------------------------------------------ démarrage
+const LOAD = 2600, SEQ = 2350;
+const FLICK = [[1000, 'y'], [1060, 'r'], [1150, 'y'], [1190, 'r'], [1350, 'y'], [1430, 'r'], [1490, 'y']];
+function lit(u) { let s = 'r'; for (const [at, v] of FLICK) if (u >= at) s = v; return s === 'y'; }
+function boot(t) {
+  if (t < LOAD) {
+    rect(0, 0, W, H, C.red); drawMojang();
+    const b = mojangBox(), bw = b.w * .6, by = b.y + b.h + 18, prog = E.out3(seg(t, 0, LOAD));
+    rect(W / 2 - bw / 2, by, bw, 2, 'rgba(255,255,255,.28)'); rect(W / 2 - bw / 2, by, bw * prog, 2, '#fff');
+    slices(t > LOAD * .72 && Math.sin(t / 37) > .7 ? .25 : 0, t); return;
+  }
+  const u = t - LOAD;
+  if (u < 650) {
+    rect(0, 0, W, H, C.red);
+    if ((Math.floor(u / 65) % 3 === 0) || u > 470) drawWord(wordBoot(), '#fff'); else drawMojang();
+    slices(u < 470 ? .95 : 1 - seg(u, 470, 650), t); rgbSplit(1 - seg(u, 420, 650));
+    return;
+  }
+  const y = lit(u);
+  rect(0, 0, W, H, y ? C.wall : C.red);
+  if (y) { const g = ctx.createRadialGradient(px(W / 2), px(-H * .2), 0, px(W / 2), px(-H * .2), px(H * 1.4));
+    g.addColorStop(0, 'rgba(255,250,225,.55)'); g.addColorStop(1, 'rgba(255,250,225,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height); }
+  drawWord(wordBoot(), y ? C.ink : '#fff', 1, u < 1000 ? Math.sin(u / 23) * .4 : 0);
+}
+
+// ------------------------------------------------------------------ accueil
+let widgets = [];
+function layout() {
+  const wt = wordTitle(), cy = wt.y + wt.h + 30, bw = 150, bh = 24, sq = 24, gap = 6;
+  const old = Object.fromEntries(widgets.map(w => [w.id, w]));
+  widgets = [
+    { id: 'enter', kind: 'primary', x: W / 2 - bw / 2, y: cy, w: bw, h: bh, label: 'ENTRER', icon: 'play', d: 0 },
+    { id: 'cosm', kind: 'square', x: W / 2 - bw / 2 - gap - sq, y: cy, w: sq, h: sq, icon: 'shirt', tip: 'COSMÉTIQUES', d: 1 },
+    { id: 'mods', kind: 'square', x: W / 2 + bw / 2 + gap, y: cy, w: sq, h: sq, icon: 'sliders', tip: 'MODULES', d: 1 },
+    { id: 'gear', kind: 'square', x: W / 2 - 10, y: H - 32, w: 20, h: 20, icon: 'gear', tip: 'RÉGLAGES', d: 3, tipUp: true },
+    { id: 'quit', kind: 'square', x: 12, y: 12, w: 18, h: 18, icon: 'close', tip: 'QUITTER', d: 2, danger: true },
+  ];
+  for (const w of widgets) { w.hover = old[w.id] ? old[w.id].hover : 0; w.press = 0; }
+}
+addEventListener('resize', resize); resize();
+
+let flash = 0;
+function clickFx() { flash = now(); }
+
+function title(t) {
+  pmx = lerp(pmx, (mx - W / 2) / W, .06); pmy = lerp(pmy, (my - H / 2) / H, .06);
+  const pr = { x: pmx, y: pmy };
+
+  drawVideo(t + 6000, pr);
+  const intoVideo = E.inOut3(seg(t, 0, 900));
+  if (intoVideo < 1) rect(0, 0, W, H, rgba(C.wall, 1 - intoVideo));
+
+  rect(0, 0, W, H, 'rgba(20,16,6,.10)');
+  const vg = ctx.createRadialGradient(px(W / 2), px(H * .45), px(H * .35), px(W / 2), px(H * .45), px(W * .75));
+  vg.addColorStop(0, 'rgba(10,8,3,0)'); vg.addColorStop(1, 'rgba(10,8,3,.55)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, cv.width, cv.height);
+  const bg = ctx.createLinearGradient(0, px(H * .72), 0, px(H)); bg.addColorStop(0, 'rgba(10,8,3,0)'); bg.addColorStop(1, 'rgba(10,8,3,.45)');
+  ctx.fillStyle = bg; ctx.fillRect(0, px(H * .72), cv.width, px(H * .28));
+
+  const k = E.inOut3(seg(t, 150, 1150)), a = wordBoot(), b = wordTitle();
+  const box = { x: lerp(a.x, b.x, k) - pr.x * 3, y: lerp(a.y, b.y, k) - pr.y * 2, w: lerp(a.w, b.w, k), h: lerp(a.h, b.h, k) };
+  const glitch = (Math.floor((t + 3000) / 80) % 131 === 0) ? 2 : 0;
+  ctx.save(); ctx.filter = 'blur(' + px(4) + 'px)'; drawWord(box, '#FFF6D8', .55 * k); ctx.restore();
+  if (glitch) { drawWord(box, C.rec, .6, -glitch); drawWord(box, '#2AB7C9', .6, glitch); }
+  drawWord(box, C.ink, .94);
+
+  for (const w of widgets) {
+    const ap = E.outExpo(seg(t, 900 + w.d * 90, 1500 + w.d * 90));
+    const over = mx >= w.x && mx < w.x + w.w && my >= w.y && my < w.y + w.h;
+    w.hover = lerp(w.hover, over ? 1 : 0, over ? .25 : .16);
+    w.press = lerp(w.press, over && down ? 1 : 0, .4);
+    const sc = 1 - w.press * .04, oy = (1 - ap) * 10;
+    const cx = w.x + w.w / 2, cyy = w.y + w.h / 2 + oy;
+    const bw = w.w * sc, bh = w.h * sc, x = cx - bw / 2, y = cyy - bh / 2;
+    ctx.save(); ctx.globalAlpha = ap;
+    if (w.kind === 'primary') {
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = px(8); ctx.shadowOffsetY = px(2);
+      rrect(x, y, bw, bh, 3, 'rgba(19,16,8,.84)'); ctx.restore();
+      const fillW = bw * E.out3(w.hover);
+      if (fillW > .5) { ctx.save(); ctx.beginPath(); ctx.roundRect(px(x), px(y), px(bw), px(bh), px(3)); ctx.clip(); rect(x, y, fillW, bh, C.yellow); ctx.restore(); }
+      rstroke(x, y, bw, bh, 3, rgba(C.yellow, .35 + .65 * w.hover));
+      const fs = FONTS[FV].btn, lw = ttextW(w.label, fs) + 12, lx = cx - lw / 2 + w.hover * 2, cap = capU(fs);
+      icon('play', lx - w.hover * 2, cyy - 3.5, 7, w.hover > .5 ? C.ink : C.yellow);
+      ttext(w.label, lx + 12, cyy - cap / 2, w.hover > .5 ? C.ink : C.paper, fs);
+    } else {
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = px(6); ctx.shadowOffsetY = px(1);
+      rrect(x, y, bw, bh, 3, rgba(w.danger && w.hover > .3 ? '#3A0E0C' : '#131008', .8)); ctx.restore();
+      rstroke(x, y, bw, bh, 3, w.hover > .01 ? rgba(w.danger ? C.rec : C.yellow, .3 + .7 * w.hover) : 'rgba(243,238,223,.16)');
+      const is = Math.round(bw * .5), col = w.hover > .4 ? (w.danger ? '#FF6B5E' : C.yellow) : C.paper;
+      icon(w.icon, cx - is / 2, cyy - is / 2, is, col);
+      if (w.tip && w.hover > .02) {
+        const ts = FONTS[FV].tip, tw = ttextW(w.tip, ts) + 12, th = Math.round(capU(ts) + 9), tx = clamp(cx - tw / 2, 4, W - tw - 4);
+        const ty = w.tipUp ? y - th - 4 - (1 - w.hover) * 4 : y + bh + 4 + (1 - w.hover) * 4;
+        ctx.globalAlpha = ap * w.hover;
+        rrect(tx, ty, tw, th, 2, 'rgba(19,16,8,.9)'); ttext(w.tip, tx + 6, ty + (th - capU(ts)) / 2, C.paper, ts);
+      }
+    }
+    ctx.restore();
+  }
+
+  const hud = E.outExpo(seg(t, 500, 1200)), L = 10 * hud, m = 6;
+  ctx.save(); ctx.globalAlpha = .75; const lc = 'rgba(243,238,223,.8)';
+  for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+    const x0 = sx ? W - m : m, y0 = sy ? H - m : m;
+    rect(sx ? x0 - L : x0, sy ? y0 - 1 : y0, L, 1, lc); rect(sx ? x0 - 1 : x0, sy ? y0 - L : y0, 1, L, lc);
+  }
+  ctx.restore();
+  const osd = seg(t, 650, 1250), blink = Math.floor(t / 500) % 2 === 0;
+  const secs = Math.floor(t / 1000), ff = Math.floor((t % 1000) / 1000 * 25);
+  const tc = `${String(Math.floor(secs / 60) % 60).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}:${String(ff).padStart(2, '0')}`;
+  const os = FONTS[FV].osd, oc = capU(os);
+  const recW = ttextW('REC', os) + 11, tcW = ttextW(tc, os), rx = W - 16 - recW - 8 - tcW;
+  if (blink && osd > .3) icon('rec', rx, 14 + oc / 2 - 3, 6, C.rec);
+  ttext('REC', rx + 10, 14, C.paper, os, .95, osd);
+  ttext(tc, W - 16 - tcW, 14, C.paper, os, .8, osd);
+  const date = '30 NOV 2026   21:34';
+  ttext(date, W - 16 - ttextW(date, os), H - 22 - oc, C.paper, os, .85, osd);
+  const pa = E.outExpo(seg(t, 1200, 1800)), ox = (1 - pa) * 6;
+  ctx.save(); ctx.globalAlpha = pa;
+  rrect(14 - ox, H - 32, 78, 20, 3, 'rgba(19,16,8,.72)'); rect(18 - ox, H - 28, 12, 12, '#7a5643'); rect(18 - ox, H - 28, 12, 4, '#3b2a20');
+  ttext('ItsKaiii_', 34 - ox, H - 22 - capU(FONTS[FV].tip), C.paper, FONTS[FV].tip, .95);
+  ctx.restore();
+
+  if (T.grain.complete) { ctx.save(); ctx.globalAlpha = .07; ctx.globalCompositeOperation = 'overlay';
+    const gx = Math.floor(Math.random() * 256), gy = Math.floor(Math.random() * 256);
+    for (let x = -gx; x < cv.width; x += 256) for (let y = -gy; y < cv.height; y += 256) ctx.drawImage(T.grain, x, y); ctx.restore(); }
+  ctx.fillStyle = 'rgba(0,0,0,.06)'; for (let y = 0; y < cv.height; y += 3) ctx.fillRect(0, y, cv.width, 1);
+
+  const fl = flash ? seg(now() - flash, 0, 260) : 1;
+  if (fl < 1) { slices(1 - fl, now()); rect(0, 0, W, H, `rgba(255,250,230,${.35 * (1 - fl)})`); }
+}
+
+// ------------------------------------------------------------------ boucle
+const BOOT = !P.get('skip');
+window.TITLE_AT = BOOT ? LOAD + SEQ : 0;
+let start = performance.now(), frozen = !!P.get('at');
+function draw(t) {
+  clock = t;
+  if (!glyphReady && T.font.complete) buildGlyphs();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
+  if (t < TITLE_AT) boot(t); else title(t - TITLE_AT);
+  document.getElementById('dbg').textContent = `${W}x${H} · ${(t / 1000).toFixed(2)}s · police ${FV} ${FONTS[FV].name} (touches 1-4)`;
+}
+window.renderAt = (ms, mouse, n = 40) => { frozen = true; if (mouse) { mx = mouse[0]; my = mouse[1]; } for (let i = 0; i < n; i++) draw(ms - (n - 1 - i) * 16); return `${W}x${H}`; };
+function frame() { if (!frozen) draw(performance.now() - start); requestAnimationFrame(frame); }
+addEventListener('keydown', e => { if (e.key === 'r' || e.key === 'R') { frozen = false; start = performance.now(); }
+  const k = { '1': 'A', '2': 'B', '3': 'C', '4': 'D' }[e.key]; if (k) FV = k; });
+window.setFontVariant = v => { FV = v; return FONTS[v].name; };
+window.snap = (name, ms, mouse) => { renderAt(ms, mouse); return new Promise(r => cv.toBlob(b => fetch('/save/' + name, { method: 'POST', body: b }).then(() => r(name)), 'image/png')); };
+if (frozen) setTimeout(() => renderAt(+P.get('at')), 500);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

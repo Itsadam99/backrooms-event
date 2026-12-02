@@ -1,0 +1,132 @@
+{
+  "variants": {
+    "facing=north,numero=0,powered=false": {
+      "model": "takuma-backrooms:block/boitier",
+      "y": 0
+    },
+    "facing=north,numero=1,powered=false": {
+      "model": "takuma-backrooms:block/boitier_1",
+      "y": 0
+    },
+    "facing=north,numero=2,powered=false": {
+      "model": "takuma-backrooms:block/boitier_2",
+      "y": 0
+    },
+    "facing=north,numero=3,powered=false": {
+      "model": "takuma-backrooms:block/boitier_3",
+      "y": 0
+    },
+    "facing=north,numero=0,powered=true": {
+      "model": "takuma-backrooms:block/boitier_on",
+      "y": 0
+    },
+    "facing=north,numero=1,powered=true": {
+      "model": "takuma-backrooms:block/boitier_1_on",
+      "y": 0
+    },
+    "facing=north,numero=2,powered=true": {
+      "model": "takuma-backrooms:block/boitier_2_on",
+      "y": 0
+    },
+    "facing=north,numero=3,powered=true": {
+      "model": "takuma-backrooms:block/boitier_3_on",
+      "y": 0
+    },
+    "facing=east,numero=0,powered=false": {
+      "model": "takuma-backrooms:block/boitier",
+      "y": 90
+    },
+    "facing=east,numero=1,powered=false": {
+      "model": "takuma-backrooms:block/boitier_1",
+      "y": 90
+    },
+    "facing=east,numero=2,powered=false": {
+      "model": "takuma-backrooms:block/boitier_2",
+      "y": 90
+    },
+    "facing=east,numero=3,powered=false": {
+      "model": "takuma-backrooms:block/boitier_3",
+      "y": 90
+    },
+    "facing=east,numero=0,powered=true": {
+      "model": "takuma-backrooms:block/boitier_on",
+      "y": 90
+    },
+    "facing=east,numero=1,powered=true": {
+      "model": "takuma-backrooms:block/boitier_1_on",
+      "y": 90
+    },
+    "facing=east,numero=2,powered=true": {
+      "model": "takuma-backrooms:block/boitier_2_on",
+      "y": 90
+    },
+    "facing=east,numero=3,powered=true": {
+      "model": "takuma-backrooms:block/boitier_3_on",
+      "y": 90
+    },
+    "facing=south,numero=0,powered=false": {
+      "model": "takuma-backrooms:block/boitier",
+      "y": 180
+    },
+    "facing=south,numero=1,powered=false": {
+      "model": "takuma-backrooms:block/boitier_1",
+      "y": 180
+    },
+    "facing=south,numero=2,powered=false": {
+      "model": "takuma-backrooms:block/boitier_2",
+      "y": 180
+    },
+    "facing=south,numero=3,powered=false": {
+      "model": "takuma-backrooms:block/boitier_3",
+      "y": 180
+    },
+    "facing=south,numero=0,powered=true": {
+      "model": "takuma-backrooms:block/boitier_on",
+      "y": 180
+    },
+    "facing=south,numero=1,powered=true": {
+      "model": "takuma-backrooms:block/boitier_1_on",
+      "y": 180
+    },
+    "facing=south,numero=2,powered=true": {
+      "model": "takuma-backrooms:block/boitier_2_on",
+      "y": 180
+    },
+    "facing=south,numero=3,powered=true": {
+      "model": "takuma-backrooms:block/boitier_3_on",
+      "y": 180
+    },
+    "facing=west,numero=0,powered=false": {
+      "model": "takuma-backrooms:block/boitier",
+      "y": 270
+    },
+    "facing=west,numero=1,powered=false": {
+      "model": "takuma-backrooms:block/boitier_1",
+      "y": 270
+    },
+    "facing=west,numero=2,powered=false": {
+      "model": "takuma-backrooms:block/boitier_2",
+      "y": 270
+    },
+    "facing=west,numero=3,powered=false": {
+      "model": "takuma-backrooms:block/boitier_3",
+      "y": 270
+    },
+    "facing=west,numero=0,powered=true": {
+      "model": "takuma-backrooms:block/boitier_on",
+      "y": 270
+    },
+    "facing=west,numero=1,powered=true": {
+      "model": "takuma-backrooms:block/boitier_1_on",
+      "y": 270
+    },
+    "facing=west,numero=2,powered=true": {
+      "model": "takuma-backrooms:block/boitier_2_on",
+      "y": 270
+    },
+    "facing=west,numero=3,powered=true": {
+      "model": "takuma-backrooms:block/boitier_3_on",
+      "y": 270
+    }
+  }
+}

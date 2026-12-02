@@ -1,29 +1,37 @@
-# Dépendances
-node_modules/
-
-# Sorties de build electron-builder
-dist/
-out/
+# Ce qui se refait tout seul
+.gradle/
 build/
-*.exe
-*.blockmap
-latest.yml
-
-# L'installeur était embarqué dans l'app.asar du build de mai (104 Mo pour rien) :
-# il ne doit jamais retourner dans le dépôt.
-ressource/Takuma Launcher Setup*.exe
-
-# Divers
+run/
+node_modules/
+*.log
 .DS_Store
 Thumbs.db
-*.log
-npm-debug.log*
-.env
-.env.local
+__pycache__/
 
-# Le paquet du chargeur Takuma (libraries/ et versions/), refait par build-takuma-bundle.ps1
-ressource/takuma-gamefiles-*.zip
-installer/dist/
-installer/node_modules/
+# Mod : le jar de SP-Backrooms Revamped (116 Mo) se récupère à part, voir serveur/MODS.md
+mod/libs/
+mod/tools/items/items_bundle.js
+mod/tools/gui/preview*.png
 
-ressource/backrooms-pack.zip
+# Serveur : on ne garde que la config, les scripts et les guides
+serveur/backrooms/
+serveur/world*/
+serveur/libraries/
+serveur/versions/
+serveur/mods/
+serveur/logs/
+serveur/crash-reports/
+serveur/tacz/
+serveur/defaultconfigs/
+serveur/modernfix/
+serveur/.fabric/
+serveur/*.jar
+serveur/*.zip
+serveur/eula.txt
+serveur/ops.json
+serveur/whitelist.json
+serveur/banned-*.json
+serveur/usercache.json
+
+# Site : les notes internes restent hors du dépôt public
+site/com/
