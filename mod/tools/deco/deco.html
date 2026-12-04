@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Décor du plateau</title>
+<style>body { margin: 0; background: #2a2a2e; color: #ddd; font: 13px system-ui, sans-serif; } canvas { display: block; }</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="mcmodel.js"></script>
+</head><body>
+<canvas id="c"></canvas>
+<script>
+// Le catalogue des modèles (python gen_deco.py), à leur vraie taille. ?n=nom1,nom2 ; window.view(angle, hauteur, distance).
+const Q = new URLSearchParams(location.search);
+const cv = document.getElementById('c'); cv.width = innerWidth; cv.height = innerHeight - 4;
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb7c9);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x777766, 0.9));
+const sun = new THREE.DirectionalLight(0xffffff, 0.5); sun.position.set(5, 8, 6); scene.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshLambertMaterial({ color: 0x6b6d70 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const cam = new THREE.PerspectiveCamera(40, cv.width / cv.height, 0.05, 400);
+const loader = new THREE.TextureLoader();
+const R = '../../src/main/resources/assets/takuma-backrooms/';
+let target = new THREE.Vector3(0, 1, 0);
+fetch('deco.json').then(r => r.json()).then(async man => {
+  const names = (Q.get('n') || Object.keys(man).join(',')).split(',');
+  let x = 0, row = 0, z = 0, rowDepth = 0;
+  for (const n of names) {
+    const info = man[n], s = info.scale;
+    const model = await fetch(R + 'models/deco/' + n + '.json?' + Date.now()).then(r => r.json());
+    const tex = await new Promise(ok => { const t = loader.load(R + 'textures/block/deco/' + n + '.png?' + Date.now(), () => ok(t)); });
+    tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
+    const mesh = mcModel(THREE, model, tex, { bright: n.endsWith('lentille') });
+    mesh.scale.setScalar(s);
+    const w = (info.x[1] - info.x[0]), d = (info.z[1] - info.z[0]);
+    if (x + w > 30) { x = 0; z += rowDepth + 1.5; rowDepth = 0; }
+    mesh.position.set(x - info.x[0] - 15, 0, z - info.z[0]);
+    if (n === 'projecteur_lentille') { mesh.position.copy(scene.children[scene.children.length - 1].position); } else x += w + 1.2;
+    rowDepth = Math.max(rowDepth, d);
+    scene.add(mesh);
+  }
+  window.view = (a = 30, h = 6, dist = 26, tx = 0, ty = 1, tz = 6) => {
+    target.set(tx, ty, tz);
+    cam.position.set(tx + Math.sin(a * Math.PI / 180) * dist, h, tz + Math.cos(a * Math.PI / 180) * dist);
+    cam.lookAt(target); renderer.render(scene, cam); return a;
+  };
+  view(...(Q.get('v') || '30,6,26,0,1,6').split(',').map(Number));
+  window.ready = true;
+});
+</script></body></html>

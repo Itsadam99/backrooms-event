@@ -15,6 +15,22 @@
       }
     ]
   },
+  "tournage.ambiance_soir": {
+    "sounds": [
+      {
+        "name": "takuma-backrooms:tournage/ambiance_soir",
+        "stream": true
+      }
+    ]
+  },
+  "tournage.applaudissements": {
+    "sounds": [
+      {
+        "name": "takuma-backrooms:tournage/applaudissements",
+        "stream": false
+      }
+    ]
+  },
   "tournage.attends": {
     "sounds": [
       {

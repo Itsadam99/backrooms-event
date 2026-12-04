@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Skins des figurants</title>
+<style>body { margin: 0; background: #2b2b30; color: #ddd; font: 13px system-ui, sans-serif; } #c { display: block; }</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head><body>
+<canvas id="c" width="1200" height="560"></canvas>
+<div style="margin:6px 8px">Angle <input id="a" type="range" min="-180" max="180" value="20" style="width:400px"> <span id="an"></span></div>
+<script>
+// Les skins (python gen_skins.py) sur un modèle de joueur : même découpage que Minecraft, calque extérieur gonflé.
+// ?a=90 : l'angle de vue ; window.turn(a) pour tourner.
+const SK = new URLSearchParams(location.search);
+const NAMES = (SK.get('n') || 'realisateur,assistant,perchiste,acteur,singe,maquilleuse,machiniste').split(',');
+const U = {
+  head: { top: [8, 0], bottom: [16, 0], right: [0, 8], front: [8, 8], left: [16, 8], back: [24, 8], s: [8, 8, 8] },
+  hat: { top: [40, 0], bottom: [48, 0], right: [32, 8], front: [40, 8], left: [48, 8], back: [56, 8], s: [8, 8, 8] },
+  body: { top: [20, 16], bottom: [28, 16], right: [16, 20], front: [20, 20], left: [28, 20], back: [32, 20], s: [8, 12, 4] },
+  jacket: { top: [20, 32], bottom: [28, 32], right: [16, 36], front: [20, 36], left: [28, 36], back: [32, 36], s: [8, 12, 4] },
+  rarm: { top: [44, 16], bottom: [48, 16], right: [40, 20], front: [44, 20], left: [48, 20], back: [52, 20], s: [4, 12, 4] },
+  rsleeve: { top: [44, 32], bottom: [48, 32], right: [40, 36], front: [44, 36], left: [48, 36], back: [52, 36], s: [4, 12, 4] },
+  larm: { top: [36, 48], bottom: [40, 48], right: [32, 52], front: [36, 52], left: [40, 52], back: [44, 52], s: [4, 12, 4] },
+  lsleeve: { top: [52, 48], bottom: [56, 48], right: [48, 52], front: [52, 52], left: [56, 52], back: [60, 52], s: [4, 12, 4] },
+  rleg: { top: [4, 16], bottom: [8, 16], right: [0, 20], front: [4, 20], left: [8, 20], back: [12, 20], s: [4, 12, 4] },
+  rpants: { top: [4, 32], bottom: [8, 32], right: [0, 36], front: [4, 36], left: [8, 36], back: [12, 36], s: [4, 12, 4] },
+  lleg: { top: [20, 48], bottom: [24, 48], right: [16, 52], front: [20, 52], left: [24, 52], back: [28, 52], s: [4, 12, 4] },
+  lpants: { top: [4, 48], bottom: [8, 48], right: [0, 52], front: [4, 52], left: [8, 52], back: [12, 52], s: [4, 12, 4] },
+};
+function part(tex, name, grow, overlay) {
+  const u = U[name], [w, h, d] = u.s;
+  const g = new THREE.BoxGeometry((w + grow) / 16, (h + grow) / 16, (d + grow) / 16);
+  const order = ['left', 'right', 'top', 'bottom', 'front', 'back']; // px, nx, py, ny, pz, nz (le personnage regarde +z)
+  const dims = { left: [d, h], right: [d, h], top: [w, d], bottom: [w, d], front: [w, h], back: [w, h] };
+  const uv = g.attributes.uv;
+  order.forEach((f, i) => {
+    const [x0, y0] = u[f], [fw, fh] = dims[f];
+    const u0 = x0 / 64, u1 = (x0 + fw) / 64, vt = 1 - y0 / 64, vb = 1 - (y0 + fh) / 64;
+    uv.setXY(i * 4 + 0, u0, vt); uv.setXY(i * 4 + 1, u1, vt); uv.setXY(i * 4 + 2, u0, vb); uv.setXY(i * 4 + 3, u1, vb);
+  });
+  return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex, transparent: overlay, alphaTest: 0.1, side: overlay ? THREE.DoubleSide : THREE.FrontSide }));
+}
+function player(tex) {
+  const root = new THREE.Group();
+  const add = (base, over, x, y, z, hg) => { const g = new THREE.Group(); g.add(part(tex, base, 0, false)); g.add(part(tex, over, hg, true)); g.position.set(x / 16, y / 16, z / 16); root.add(g); return g; };
+  add('head', 'hat', 0, 28, 0, 1);
+  add('body', 'jacket', 0, 18, 0, 0.5);
+  add('rarm', 'rsleeve', -6, 18, 0, 0.5);
+  add('larm', 'lsleeve', 6, 18, 0, 0.5);
+  add('rleg', 'rpants', -2, 6, 0, 0.5);
+  add('lleg', 'lpants', 2, 6, 0, 0.5);
+  return root;
+}
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2b2b30);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x666666, 0.95));
+const dl = new THREE.DirectionalLight(0xffffff, 0.35); dl.position.set(3, 5, 6); scene.add(dl);
+const cam = new THREE.PerspectiveCamera(28, 1200 / 560, 0.1, 100); cam.position.set(0, 1.1, 9.5); cam.lookAt(0, 1.0, 0);
+const loader = new THREE.TextureLoader(), figs = [];
+NAMES.forEach((n, i) => {
+  const t = loader.load('../../src/main/resources/assets/takuma-backrooms/textures/entity/figurant/' + n + '.png?' + Date.now(), () => render());
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+  const p = player(t); p.position.x = (i - (NAMES.length - 1) / 2) * 1.35; scene.add(p); figs.push(p);
+});
+let angle = +(SK.get('a') ?? 20);
+function render() { figs.forEach(f => f.rotation.y = angle * Math.PI / 180); renderer.render(scene, cam); document.getElementById('an').textContent = angle + '°'; }
+window.turn = a => { angle = a; render(); return a; };
+document.getElementById('a').value = angle;
+document.getElementById('a').oninput = e => turn(+e.target.value);
+render();
+</script></body></html>

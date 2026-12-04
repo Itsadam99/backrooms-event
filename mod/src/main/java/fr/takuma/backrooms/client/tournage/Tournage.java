@@ -112,7 +112,10 @@ public final class Tournage {
         }
         if (onSet(w) && puppetWorld != w) spawnPuppets(w);
         if (!onSet(w) && puppetWorld != null) { PUPPETS.clear(); puppetWorld = null; }
-        if (!active()) return;
+        if (!active()) {
+            if (puppetWorld != null) lobbyLife(w, mc);
+            return;
+        }
 
         Plateau p = Plateau.get();
         double t = time();
@@ -121,15 +124,16 @@ public final class Tournage {
 
         if (!landing()) {
             if (onSet(w) && t < p.cutAt + 0.05) {
+                Plateau.Key c = Plateau.sample(p.camera, t + 0.05);
+                double[] sh = Plateau.shake(t);
                 for (Plateau.Figurant f : p.figurants) {
                     FigurantEntity e = PUPPETS.get(f.id());
                     if (e == null) continue;
                     Plateau.Key k = Plateau.sample(f.track(), t + 0.05);
-                    e.pose = k.pose();
+                    e.setPose(k.pose());
                     e.moveTo(p.origin[0] + k.x(), p.origin[1] + k.y(), p.origin[2] + k.z(), k.yaw(), 0);
+                    look(e, k.look(), p, p.origin[0] + c.x(), p.origin[1] + c.y(), p.origin[2] + c.z());
                 }
-                Plateau.Key c = Plateau.sample(p.camera, t + 0.05);
-                double[] sh = Plateau.shake(t);
                 aim(w, p.origin[0] + c.x() + sh[0], p.origin[1] + c.y() + sh[1], p.origin[2] + c.z(), c.yaw() + (float) sh[2], c.pitch() + (float) sh[3]);
             }
             boolean inLevel0 = w.getRegistryKey().getValue().toString().equals(LEVEL0);
@@ -189,7 +193,7 @@ public final class Tournage {
             e.skin = f.skin();
             if (f.item() != null) e.hold(new ItemStack(Registries.ITEM.get(new Identifier(f.item()))));
             Plateau.Key k = f.idle();
-            e.pose = k.pose();
+            e.pose = e.prevPose = k.pose();
             e.snap(p.origin[0] + k.x(), p.origin[1] + k.y(), p.origin[2] + k.z(), k.yaw());
             w.addEntity(e.getId(), e);
             PUPPETS.put(f.id(), e);
@@ -202,9 +206,51 @@ public final class Tournage {
         for (Plateau.Figurant f : p.figurants) {
             FigurantEntity e = PUPPETS.get(f.id());
             if (e == null) continue;
-            Plateau.Key k = f.idle();
-            e.pose = k.pose();
+            Plateau.Key k = f.loop().isEmpty() ? f.idle() : Plateau.sample(f.loop(), loopTime(f));
+            e.setPose(k.pose());
             e.snap(p.origin[0] + k.x(), p.origin[1] + k.y(), p.origin[2] + k.z(), k.yaw());
+        }
+    }
+
+    private static double loopTime(Plateau.Figurant f) {
+        return f.period() <= 0 ? 0 : (Util.getMeasuringTimeMs() / 1000.0) % f.period();
+    }
+
+    /**
+     * Au lobby, entre deux prises : chacun fait sa petite vie (sa boucle, s'il en a une), et tourne la tête vers le
+     * joueur le plus proche qui passe à côté de lui.
+     */
+    private static void lobbyLife(ClientWorld w, MinecraftClient mc) {
+        Plateau p = Plateau.get();
+        for (Plateau.Figurant f : p.figurants) {
+            FigurantEntity e = PUPPETS.get(f.id());
+            if (e == null) continue;
+            Plateau.Key k = f.idle();
+            if (!f.loop().isEmpty()) {
+                k = Plateau.sample(f.loop(), loopTime(f));
+                e.setPose(k.pose());
+                e.moveTo(p.origin[0] + k.x(), p.origin[1] + k.y(), p.origin[2] + k.z(), k.yaw(), 0);
+            }
+            net.minecraft.entity.player.PlayerEntity near = w.getClosestPlayer(e, 7);
+            if (near != null && !"singe".equals(f.id())) e.lookAt(near.getX(), near.getEyeY(), near.getZ());
+            else look(e, k.look(), p, 0, 0, 0);
+        }
+    }
+
+    /** Fait regarder au figurant la caméra, un autre figurant ou un point du plateau. */
+    private static void look(FigurantEntity e, String what, Plateau p, double camX, double camY, double camZ) {
+        if (what == null) {
+            e.lookAway();
+        } else if (what.equals("cam")) {
+            if (camX == 0 && camY == 0 && camZ == 0) e.lookAway();
+            else e.lookAt(camX, camY, camZ);
+        } else if (PUPPETS.containsKey(what)) {
+            FigurantEntity o = PUPPETS.get(what);
+            e.lookAt(o.getX(), o.getY() + 1.5, o.getZ());
+        } else {
+            String[] v = what.split(",");
+            if (v.length == 3) e.lookAt(p.origin[0] + Double.parseDouble(v[0]), p.origin[1] + Double.parseDouble(v[1]), p.origin[2] + Double.parseDouble(v[2]));
+            else e.lookAway();
         }
     }
 

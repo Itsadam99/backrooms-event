@@ -24,9 +24,13 @@ public final class Plateau {
      * Une clé : temps, position, lacet, tangage, roulis, champ de vision, pose (figurants). {@code lin} : le trajet
      * jusqu'à la clé suivante se fait à vitesse constante (une chute) au lieu de ralentir aux deux bouts.
      */
-    public record Key(double t, double x, double y, double z, float yaw, float pitch, float roll, float fov, String pose, boolean lin) {}
+    public record Key(double t, double x, double y, double z, float yaw, float pitch, float roll, float fov, String pose, boolean lin, String look) {}
 
-    public record Figurant(String id, String skin, String item, Key idle, List<Key> track) {}
+    /**
+     * Un figurant : sa place au lobby (idle), ou sa boucle d'activité au lobby (loop, sur period secondes), et ses
+     * déplacements pendant la cinématique (track). « look » : ce qu'il regarde (cam, l'id d'un figurant, ou x,y,z).
+     */
+    public record Figurant(String id, String skin, String item, Key idle, List<Key> track, List<Key> loop, double period) {}
 
     public record Line(double t, double end, String who, String text) {}
 
@@ -38,12 +42,16 @@ public final class Plateau {
 
     public record Sign(int x, int y, int z, int rot, List<String> lines) {}
 
+    /** Un objet du décor en 3D (models/deco/<model>.json), affiché par le jeu : place, lacet, taille, allumé ou non. */
+    public record Prop(String model, double x, double y, double z, float yaw, float scale, boolean bright, float radius, float height) {}
+
     public final int[] origin;
     public final double[] spawn;
     public final float spawnYaw;
     public final int[] wallFrom, wallTo;
     public final List<Box> boxes = new ArrayList<>();
     public final List<Sign> signs = new ArrayList<>();
+    public final List<Prop> props = new ArrayList<>();
     public final List<Figurant> figurants = new ArrayList<>();
     public final List<Key> camera;
     public final List<Line> subtitles = new ArrayList<>();
@@ -93,8 +101,15 @@ public final class Plateau {
 
     private static Key key(JsonObject o) {
         double[] p = doubles(o.getAsJsonArray("pos"));
+        String look = null;
+        if (o.has("look") && o.get("look").isJsonArray()) {
+            double[] l = doubles(o.getAsJsonArray("look"));
+            look = l[0] + "," + l[1] + "," + l[2];
+        } else if (o.has("look") && !o.get("look").isJsonNull()) {
+            look = o.get("look").getAsString();
+        }
         return new Key(o.has("t") ? o.get("t").getAsDouble() : 0, p[0], p[1], p[2], f(o, "yaw", 0), f(o, "pitch", 0), f(o, "roll", 0), f(o, "fov", 70),
-                o.has("pose") ? o.get("pose").getAsString() : "stand", o.has("lin") && o.get("lin").getAsBoolean());
+                o.has("pose") ? o.get("pose").getAsString() : "stand", o.has("lin") && o.get("lin").getAsBoolean(), look);
     }
 
     private static List<Key> keys(JsonArray a) {
@@ -143,7 +158,8 @@ public final class Plateau {
         for (JsonElement e : j.getAsJsonArray("figurants")) {
             JsonObject o = e.getAsJsonObject();
             figurants.add(new Figurant(o.get("id").getAsString(), o.get("skin").getAsString(),
-                    o.get("item").isJsonNull() ? null : o.get("item").getAsString(), key(o.getAsJsonObject("idle")), keys(o.getAsJsonArray("track"))));
+                    o.get("item").isJsonNull() ? null : o.get("item").getAsString(), key(o.getAsJsonObject("idle")), keys(o.getAsJsonArray("track")),
+                    o.has("loop") ? keys(o.getAsJsonArray("loop")) : List.of(), o.has("period") ? o.get("period").getAsDouble() : 0));
         }
         camera = keys(j.getAsJsonArray("camera"));
         for (JsonElement e : j.getAsJsonArray("subtitles")) {
@@ -163,6 +179,12 @@ public final class Plateau {
         recAt = j.has("rec_at") ? j.get("rec_at").getAsDouble() : 1.4;
         cutAt = j.has("cut_at") ? j.get("cut_at").getAsDouble() : teleportAt - 0.2;
         if (j.has("clear")) for (JsonElement e : j.getAsJsonArray("clear")) clear.add(ints(e.getAsJsonArray()));
+        if (j.has("props")) for (JsonElement e : j.getAsJsonArray("props")) {
+            JsonObject o = e.getAsJsonObject();
+            double[] pp = doubles(o.getAsJsonArray("pos"));
+            props.add(new Prop(o.get("model").getAsString(), pp[0], pp[1], pp[2], f(o, "yaw", 180), f(o, "scale", 1),
+                    o.has("bright") && o.get("bright").getAsBoolean(), f(o, "radius", 2), f(o, "height", 2)));
+        }
     }
 
     /** Durée totale (secondes) entre le début de l'intro et la fin de l'arrivée au Level 0. */
@@ -191,7 +213,7 @@ public final class Plateau {
                 double e = a.lin() ? u : ease(u);
                 return new Key(t, a.x() + (b.x() - a.x()) * e, a.y() + (b.y() - a.y()) * e, a.z() + (b.z() - a.z()) * e,
                         lerpAngle(a.yaw(), b.yaw(), e), (float) (a.pitch() + (b.pitch() - a.pitch()) * e),
-                        (float) (a.roll() + (b.roll() - a.roll()) * e), (float) (a.fov() + (b.fov() - a.fov()) * e), a.pose(), a.lin());
+                        (float) (a.roll() + (b.roll() - a.roll()) * e), (float) (a.fov() + (b.fov() - a.fov()) * e), a.pose(), a.lin(), a.look());
             }
         }
         return keys.get(keys.size() - 1);
