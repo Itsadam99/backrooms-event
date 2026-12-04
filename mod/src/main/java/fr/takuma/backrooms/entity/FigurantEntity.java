@@ -44,6 +44,11 @@ public class FigurantEntity extends LivingEntity {
 
     /** Déplacement d'un tick à l'autre (le rendu fait le lien entre les deux). */
     public void moveTo(double x, double y, double z, float yaw, float pitch) {
+        // L'ancienne place est gardée ici, pas par le tick du monde : un mod qui saute le tick des entités cachées
+        // (EntityCulling) ne fait pas sauter le figurant quand il réapparaît.
+        prevX = lastRenderX = getX();
+        prevY = lastRenderY = getY();
+        prevZ = lastRenderZ = getZ();
         setPosition(x, y, z);
         prevYaw = getYaw();
         prevPitch = getPitch();

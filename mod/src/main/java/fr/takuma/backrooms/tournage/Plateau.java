@@ -20,8 +20,11 @@ import java.util.List;
 public final class Plateau {
     public static final String WORLD = "takuma-backrooms:plateau";
 
-    /** Une clé : temps, position, lacet, tangage, roulis, champ de vision, pose (figurants). */
-    public record Key(double t, double x, double y, double z, float yaw, float pitch, float roll, float fov, String pose) {}
+    /**
+     * Une clé : temps, position, lacet, tangage, roulis, champ de vision, pose (figurants). {@code lin} : le trajet
+     * jusqu'à la clé suivante se fait à vitesse constante (une chute) au lieu de ralentir aux deux bouts.
+     */
+    public record Key(double t, double x, double y, double z, float yaw, float pitch, float roll, float fov, String pose, boolean lin) {}
 
     public record Figurant(String id, String skin, String item, Key idle, List<Key> track) {}
 
@@ -52,6 +55,10 @@ public final class Plateau {
     public final List<Sound> landingSounds;
     public final List<Effect> landingEffects;
     public final String stamp;
+    /** Le « REC » remplace « PLAY » à ce moment ; l'image du plateau est coupée (neige) à partir de cutAt. */
+    public final double recAt, cutAt;
+    /** Zones vidées avant de reconstruire le décor (x0, y0, z0, x1, y1, z1). */
+    public final List<int[]> clear = new ArrayList<>();
 
     private static Plateau instance;
 
@@ -87,7 +94,7 @@ public final class Plateau {
     private static Key key(JsonObject o) {
         double[] p = doubles(o.getAsJsonArray("pos"));
         return new Key(o.has("t") ? o.get("t").getAsDouble() : 0, p[0], p[1], p[2], f(o, "yaw", 0), f(o, "pitch", 0), f(o, "roll", 0), f(o, "fov", 70),
-                o.has("pose") ? o.get("pose").getAsString() : "stand");
+                o.has("pose") ? o.get("pose").getAsString() : "stand", o.has("lin") && o.get("lin").getAsBoolean());
     }
 
     private static List<Key> keys(JsonArray a) {
@@ -153,6 +160,9 @@ public final class Plateau {
         landingSounds = sounds(l.getAsJsonArray("sounds"));
         landingEffects = effects(l.getAsJsonArray("effects"));
         stamp = j.get("stamp").getAsString();
+        recAt = j.has("rec_at") ? j.get("rec_at").getAsDouble() : 1.4;
+        cutAt = j.has("cut_at") ? j.get("cut_at").getAsDouble() : teleportAt - 0.2;
+        if (j.has("clear")) for (JsonElement e : j.getAsJsonArray("clear")) clear.add(ints(e.getAsJsonArray()));
     }
 
     /** Durée totale (secondes) entre le début de l'intro et la fin de l'arrivée au Level 0. */
@@ -171,16 +181,17 @@ public final class Plateau {
         return (float) (a + d * e);
     }
 
-    /** L'état à l'instant t : interpolation lissée entre les deux clés qui l'encadrent. */
+    /** L'état à l'instant t : interpolation lissée (ou à vitesse constante) entre les deux clés qui l'encadrent. */
     public static Key sample(List<Key> keys, double t) {
         if (t <= keys.get(0).t()) return keys.get(0);
         for (int i = 0; i < keys.size() - 1; i++) {
             Key a = keys.get(i), b = keys.get(i + 1);
             if (t <= b.t()) {
-                double e = ease((t - a.t()) / Math.max(1e-6, b.t() - a.t()));
+                double u = (t - a.t()) / Math.max(1e-6, b.t() - a.t());
+                double e = a.lin() ? u : ease(u);
                 return new Key(t, a.x() + (b.x() - a.x()) * e, a.y() + (b.y() - a.y()) * e, a.z() + (b.z() - a.z()) * e,
                         lerpAngle(a.yaw(), b.yaw(), e), (float) (a.pitch() + (b.pitch() - a.pitch()) * e),
-                        (float) (a.roll() + (b.roll() - a.roll()) * e), (float) (a.fov() + (b.fov() - a.fov()) * e), a.pose());
+                        (float) (a.roll() + (b.roll() - a.roll()) * e), (float) (a.fov() + (b.fov() - a.fov()) * e), a.pose(), a.lin());
             }
         }
         return keys.get(keys.size() - 1);

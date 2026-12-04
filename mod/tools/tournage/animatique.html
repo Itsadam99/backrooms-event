@@ -5,30 +5,22 @@
   #wrap { position: relative; width: 960px; height: 540px; margin: 8px; }
   canvas { position: absolute; left: 0; top: 0; }
   #ui { margin: 0 8px; display: flex; gap: 8px; align-items: center; }
-  #t { width: 600px; }
+  #t { width: 640px; }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head><body>
 <div id="wrap"><canvas id="gl" width="960" height="540"></canvas><canvas id="ov" width="960" height="540"></canvas></div>
-<div id="ui"><button id="play">Lecture</button><input id="t" type="range" min="0" max="22" step="0.05" value="0"><span id="tv">0.00 s</span></div>
+<div id="ui"><button id="play">Lecture</button><input id="t" type="range" min="0" max="32" step="0.02" value="0"><span id="tv">0.00 s</span></div>
 <script>
-// Rejoue plateau.json comme le mod : mêmes clés, même lissage (smoothstep), même tremblé de caméra.
+// Rejoue plateau.json comme le mod : mêmes clés (lissées, ou à vitesse constante si « lin »), même tremblé.
+// Les textures viennent de tools/tournage/textures/ (python textures.py) ; sans elles, des couleurs unies.
+// ?t=12.5 : une image de la cinématique. ?view=x,y,z,lacet,tangage,champ : le décor vu d'où l'on veut.
 const P = new URLSearchParams(location.search);
-const COLORS = {
-  'gray_concrete': 0x5b5e63, 'black_concrete': 0x16171b, 'white_concrete': 0xd0d5d6, 'yellow_carpet': 0xf2c42c,
-  'red_terracotta': 0x8f3d2e, 'brown_terracotta': 0x4d3324, 'blue_terracotta': 0x4a3b5b, 'cyan_terracotta': 0x575b5b,
-  'green_terracotta': 0x4c532a, 'lime_terracotta': 0x677535, 'white_terracotta': 0xd1b2a1, 'light_gray_terracotta': 0x876b62,
-  'light_gray_concrete': 0x7d7d73, 'polished_andesite': 0x848686, 'andesite': 0x6f6f6f, 'black_stained_glass': 0x191919,
-  'ochre_froglight': 0xfbf5cf, 'pearlescent_froglight': 0xf6f0f0, 'lightning_rod': 0xc36e4e, 'iron_trapdoor': 0xc6c6c6,
-  'red_concrete': 0x8e2020, 'coal_block': 0x101010, 'iron_block': 0xdcdcdc, 'hopper': 0x4a4a4a, 'black_carpet': 0x141519,
-  'spruce_stairs': 0x725433, 'spruce_slab': 0x725433, 'oak_slab': 0xa2834f, 'flower_pot': 0x77422e, 'cake': 0xf0e9e3,
-  'iron_bars': 0x8a8a8a, 'polished_blackstone_wall': 0x35303b, 'sea_lantern': 0xc7dcd1,
-};
-const SKIP = new Set(['light', 'air']);
 const D = Math.PI / 180;
-let data;
+let data, INDEX = {};
 
-function blockName(b) { return b.replace('minecraft:', '').replace(/\[.*$/, ''); }
+function blockName(b) { return b.replace(/^[a-z_-]+:/, '').replace(/\[.*$/, ''); }
+function props(b) { const m = b.match(/\[(.*)\]/); const o = {}; if (m) m[1].split(',').forEach(kv => { const [k, v] = kv.split('='); o[k] = v; }); return o; }
 function ease(u) { return u * u * (3 - 2 * u); }
 function lerp(a, b, e) { return a + (b - a) * e; }
 function lerpAngle(a, b, e) { let d = ((b - a) % 360 + 540) % 360 - 180; return a + d * e; }
@@ -37,9 +29,9 @@ function sample(keys, t) {
   for (let i = 0; i < keys.length - 1; i++) {
     const a = keys[i], b = keys[i + 1];
     if (t <= b.t) {
-      const e = ease((t - a.t) / Math.max(1e-6, b.t - a.t));
+      const u = (t - a.t) / Math.max(1e-6, b.t - a.t), e = a.lin ? u : ease(u);
       return { pos: a.pos.map((v, k) => lerp(v, b.pos[k], e)), yaw: lerpAngle(a.yaw, b.yaw, e), pitch: lerp(a.pitch ?? 0, b.pitch ?? 0, e),
-        roll: lerp(a.roll ?? 0, b.roll ?? 0, e), fov: lerp(a.fov ?? 70, b.fov ?? 70, e), pose: a.pose, moving: a.pose === 'walk' };
+        roll: lerp(a.roll ?? 0, b.roll ?? 0, e), fov: lerp(a.fov ?? 70, b.fov ?? 70, e), pose: a.pose };
     }
   }
   return keys[keys.length - 1];
@@ -49,38 +41,107 @@ function shake(t) { // tremblé « caméra à l'épaule », le même que dans le
     yaw: 0.35 * Math.sin(t * 1.1) + 0.15 * Math.sin(t * 3.7), pitch: 0.25 * Math.sin(t * 1.3 + 2) };
 }
 
+// ------------------------------------------------------------------ rendu des blocs
 const gl = document.getElementById('gl'), ov = document.getElementById('ov').getContext('2d');
-const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xd9895a);
-scene.fog = new THREE.Fog(0xb7775a, 40, 140);
-scene.add(new THREE.HemisphereLight(0xffd2a8, 0x2b2b35, 0.9));
-const sun = new THREE.DirectionalLight(0xffb07a, 0.6); sun.position.set(-40, 20, -10); scene.add(sun);
-const cam = new THREE.PerspectiveCamera(60, 4 / 3, 0.05, 400);
-const figs = {};
+const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: false, preserveDrawingBuffer: true, logarithmicDepthBuffer: true });
+const scene = new THREE.Scene(), level0 = new THREE.Scene();
+scene.background = new THREE.Color(0xe39a68);
+scene.fog = new THREE.Fog(0xd08a64, 60, 190);
+scene.add(new THREE.HemisphereLight(0xffd9b8, 0x3a3540, 0.85));
+const sun = new THREE.DirectionalLight(0xffa36b, 0.55); sun.position.set(-60, 18, -20); scene.add(sun);
+const cam = new THREE.PerspectiveCamera(60, 4 / 3, 0.05, 500);
+const loader = new THREE.TextureLoader();
+const TEX = {}, MATS = {};
+const FALLBACK = { grass_block: 0x6f9a4a, gray_concrete: 0x5b5e63, black_concrete: 0x16171b, white_concrete: 0xd0d5d6 };
 
-function addBox(b) {
-  const name = blockName(b[6]);
-  if (SKIP.has(name)) return;
-  const [x0, y0, z0, x1, y1, z1] = b;
-  const thin = name.endsWith('carpet') ? 0.06 : (name === 'iron_trapdoor' ? 0.18 : 1);
-  const g = new THREE.BoxGeometry(x1 - x0 + 1, (y1 - y0) + thin, z1 - z0 + 1);
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: COLORS[name] ?? 0xff00ff, emissive: name.includes('froglight') || name === 'sea_lantern' ? 0x777766 : 0 }));
-  m.position.set((x0 + x1 + 1) / 2, y0 + ((y1 - y0) + thin) / 2, (z0 + z1 + 1) / 2);
-  scene.add(m);
+function texture(file) {
+  if (!TEX[file]) {
+    const t = loader.load('textures/' + file); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; TEX[file] = t;
+  }
+  return TEX[file];
+}
+function mat(block, face) {
+  const key = block + '|' + face;
+  if (MATS[key]) return MATS[key];
+  const e = INDEX[block], name = blockName(block);
+  const glassy = name.includes('glass') && !name.includes('tinted');
+  const cut = /bars|pane|leaves|rail|lantern|grass$|tall_grass|dandelion|poppy|daisy|cornflower|chain|door|trapdoor|flower_pot|lightning_rod|hopper/.test(name);
+  const o = { side: THREE.FrontSide };
+  if (e && e[face]) { o.map = texture(e[face]); } else o.color = FALLBACK[name] ?? 0x9a9a9a;
+  if (cut) { o.alphaTest = 0.5; o.side = THREE.DoubleSide; }
+  if (glassy) { o.transparent = true; o.opacity = 0.75; }
+  if (e && e.light) { o.emissive = 0xffffff; o.emissiveMap = o.map; o.emissiveIntensity = 0.9; }
+  return MATS[key] = new THREE.MeshLambertMaterial(o);
+}
+function scaleUV(g, sx, sy, sz) { // une texture par bloc, répétée sur les grandes faces
+  const uv = g.attributes.uv, dims = [[sz, sy], [sz, sy], [sx, sz], [sx, sz], [sx, sy], [sx, sy]];
+  for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) { const k = f * 4 + i; uv.setXY(k, uv.getX(k) * dims[f][0], uv.getY(k) * dims[f][1]); }
+}
+let order = 0; // dans le jeu, le dernier pavé posé gagne : ici, il est un rien plus grand
+function cuboid(sc, block, x0, y0, z0, x1, y1, z1) { // en blocs, coins inclus/exclus comme un AABB
+  const grow = order * 1e-5; order++;
+  x0 -= grow; y0 -= grow; z0 -= grow; x1 += grow; y1 += grow; z1 += grow;
+  const sx = x1 - x0, sy = y1 - y0, sz = z1 - z0;
+  if (sx <= 0 || sy <= 0 || sz <= 0) return;
+  const g = new THREE.BoxGeometry(sx, sy, sz); scaleUV(g, sx, sy, sz);
+  const s = mat(block, 'side'), m = new THREE.Mesh(g, [s, s, mat(block, 'top'), mat(block, 'bottom'), s, s]);
+  m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); sc.add(m);
+}
+function cross(sc, block, x, y, z, h) { // plante : deux plans en croix
+  const m = mat(block, 'side');
+  for (const r of [45, -45]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1, h), m); p.position.set(x + 0.5, y + h / 2, z + 0.5); p.rotation.y = r * D; sc.add(p); }
+}
+function addBox(sc, b) {
+  const block = b[6], name = blockName(block), pr = props(block);
+  if (name === 'air' || name === 'light' || name === 'barrier') return;
+  let [x0, y0, z0, x1, y1, z1] = b; x1 += 1; y1 += 1; z1 += 1;
+  const runX = x1 - x0 > 1, runZ = z1 - z0 > 1;
+  const thin = (w) => { // barreaux, vitres, murets, clôtures : fins dans l'axe qui ne court pas
+    if (runX && !runZ) cuboid(sc, block, x0, y0, z0 + 0.5 - w / 2, x1, y1, z0 + 0.5 + w / 2);
+    else if (runZ && !runX) cuboid(sc, block, x0 + 0.5 - w / 2, y0, z0, x0 + 0.5 + w / 2, y1, z1);
+    else for (let x = x0; x < x1; x++) for (let z = z0; z < z1; z++) cuboid(sc, block, x + 0.5 - w / 2, y0, z + 0.5 - w / 2, x + 0.5 + w / 2, y1, z + 0.5 + w / 2);
+  };
+  if (name === 'grass_block' && x1 - x0 > 60) return cuboid(sc, block, x0, y0 - 0.03, z0, x1, y1 - 0.03, z1); // le sol d'herbe, sous le reste
+  if (/carpet$|^rail$/.test(name)) return cuboid(sc, block, x0, y0, z0, x1, y0 + 1 / 16 + (y1 - y0 - 1), z1);
+  if (name.endsWith('_slab')) { const top = pr.type === 'top'; for (let y = y0; y < y1; y++) cuboid(sc, block, x0, y + (top ? 0.5 : 0), z0, x1, y + (top ? 1 : 0.5), z1); return; }
+  if (name.endsWith('_stairs')) {
+    cuboid(sc, block, x0, y0, z0, x1, y0 + 0.5, z1);
+    const f = pr.facing || 'north';
+    const [a, b2, c, d2] = f === 'south' ? [x0, z1 - 0.5, x1, z1] : f === 'north' ? [x0, z0, x1, z0 + 0.5] : f === 'east' ? [x1 - 0.5, z0, x1, z1] : [x0, z0, x0 + 0.5, z1];
+    return cuboid(sc, block, a, y0 + 0.5, b2, c, y1, d2);
+  }
+  if (name.endsWith('trapdoor')) { const top = pr.half === 'top'; return cuboid(sc, block, x0, top ? y1 - 3 / 16 : y0, z0, x1, top ? y1 : y0 + 3 / 16, z1); }
+  if (/bars|pane$/.test(name)) return thin(0.125);
+  if (/_wall$/.test(name)) return thin(0.5);
+  if (/fence$/.test(name)) return thin(0.25);
+  if (name === 'chain') { const ax = pr.axis || 'y'; for (let x = x0; x < x1; x++) for (let z = z0; z < z1; z++) {
+      if (ax === 'y') cuboid(sc, block, x + 0.45, y0, z + 0.45, x + 0.55, y1, z + 0.55);
+      else if (ax === 'x') cuboid(sc, block, x0, y0 + 0.45, z + 0.45, x1, y0 + 0.55, z + 0.55); } return; }
+  if (/lightning_rod|end_rod/.test(name)) return cuboid(sc, block, x0 + 0.44, y0, z0 + 0.44, x0 + 0.56, y1, z0 + 0.56);
+  if (name === 'lantern') return cuboid(sc, block, x0 + 0.31, y0 + (pr.hanging === 'true' ? 0.1 : 0), z0 + 0.31, x0 + 0.69, y0 + (pr.hanging === 'true' ? 0.55 : 0.45), z0 + 0.69);
+  if (name === 'flower_pot') return cuboid(sc, block, x0 + 0.31, y0, z0 + 0.31, x0 + 0.69, y0 + 0.38, z0 + 0.69);
+  if (name === 'cake') return cuboid(sc, block, x0 + 0.06, y0, z0 + 0.06, x0 + 0.94, y0 + 0.5, z0 + 0.94);
+  if (name.endsWith('_door')) return cuboid(sc, block, x0, y0, z0, x1, y1, z0 + 3 / 16);
+  if (/^(grass|dandelion|poppy|oxeye_daisy|cornflower)$/.test(name)) return cross(sc, block, x0, y0, z0, 1);
+  if (name === 'tall_grass') return cross(sc, block, x0, y0, z0, 1);
+  if (name === 'fluorescent_light') return cuboid(sc, block, x0, y0, z0, x1, y1, z1);
+  cuboid(sc, block, x0, y0, z0, x1, y1, z1);
 }
 
+// ------------------------------------------------------------------ les figurants (membres colorés d'après leur skin)
+const figs = {};
 function limb(w, h, d, color) {
   const g = new THREE.BoxGeometry(w / 16, h / 16, d / 16); g.translate(0, -h / 32, 0);
   return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color }));
 }
-function skinColors(img) { // couleur moyenne de chaque partie, lue sur la skin
+function skinColors(img) {
   const c = document.createElement('canvas'); c.width = 64; c.height = 64;
   const x = c.getContext('2d'); x.drawImage(img, 0, 0);
   const avg = (sx, sy, w, h) => { const d = x.getImageData(sx, sy, w, h).data; let r = 0, g = 0, b = 0, n = 0;
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
     return n ? (r / n << 16) | (g / n << 8) | (b / n) : 0x888888; };
-  return { head: avg(8, 8, 8, 8), hat: avg(40, 0, 8, 2), body: avg(20, 20, 8, 12), arm: avg(44, 20, 4, 12), leg: avg(4, 20, 4, 12) };
+  return { head: avg(8, 8, 8, 8), body: avg(20, 20, 8, 12), arm: avg(44, 20, 4, 12), leg: avg(4, 20, 4, 12) };
 }
 function makeFig(f, col) {
   const root = new THREE.Group();
@@ -92,14 +153,14 @@ function makeFig(f, col) {
   rl.position.set(-2 / 16, 12 / 16, 0); ll.position.set(2 / 16, 12 / 16, 0);
   root.add(body, head, ra, la, rl, ll);
   if (f.item) { const it = new THREE.Mesh(new THREE.BoxGeometry(0.06, f.item.includes('perche') ? 0.06 : 0.3, f.item.includes('perche') ? 2.6 : 0.36),
-    new THREE.MeshLambertMaterial({ color: f.item.includes('perche') ? 0x222222 : 0x111111 }));
+    new THREE.MeshLambertMaterial({ color: 0x151515 }));
     it.position.set(0, -12 / 16, f.item.includes('perche') ? -1.2 : -0.15); ra.add(it); }
   scene.add(root);
   return { root, head, ra, la, rl, ll, f };
 }
 function pose(o, s, t) { // angles des membres, comme le FigurantRenderer du mod
   const { ra, la, rl, ll, head, root } = o;
-  ra.rotation.set(0, 0, 0); la.rotation.set(0, 0, 0); rl.rotation.set(0, 0, 0); ll.rotation.set(0, 0, 0); head.rotation.set(0, 0, 0);
+  [ra, la, rl, ll, head].forEach(m => m.rotation.set(0, 0, 0));
   let lower = 0;
   const swing = Math.sin(t * 9) * 0.7;
   switch (s.pose) {
@@ -119,37 +180,80 @@ function pose(o, s, t) { // angles des membres, comme le FigurantRenderer du mod
   root.rotation.y = -s.yaw * D + Math.PI; // Minecraft : lacet 0 = sud
 }
 
-function frame(t) {
-  const inLanding = false;
-  const c = sample(data.camera, t), sh = shake(t);
-  cam.position.set(c.pos[0] + sh.x, c.pos[1] + sh.y, c.pos[2]);
-  // Minecraft : lacet 180 = nord (-z). Three.js : la caméra regarde -z quand rotation.y = 0.
+// ------------------------------------------------------------------ un bout de Level 0 pour l'arrivée (moquette, papier peint, néons)
+function buildLevel0() {
+  level0.background = new THREE.Color(0x000000);
+  level0.fog = new THREE.Fog(0xb9a95c, 6, 34);
+  level0.add(new THREE.HemisphereLight(0xfff4c0, 0x8a7a40, 1.0));
+  const R = 22, B = [];
+  B.push([-R, -1, -R, R, -1, R, 'spb-revamped:carpet_block'], [-R, 4, -R, R, 4, R, 'spb-revamped:ceiling_tile']);
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let n = 0; n < 26; n++) {
+    const h = rnd() < 0.5, len = 3 + Math.floor(rnd() * 7), x = Math.floor(rnd() * 2 * R) - R, z = Math.floor(rnd() * 2 * R) - R;
+    if (Math.abs(x) < 3 && Math.abs(z) < 3) continue;
+    const [x1, z1] = h ? [x + len, z] : [x, z + len];
+    B.push([x, 0, z, x1, 0, z1, 'spb-revamped:wall_block[bottom_wall=true]'], [x, 1, z, x1, 3, z1, 'spb-revamped:wall_block[bottom_wall=false]']);
+  }
+  for (let x = -R + 2; x < R; x += 5) for (let z = -R + 2; z < R; z += 5) if (rnd() < 0.8) B.push([x, 4, z, x, 4, z, 'spb-revamped:fluorescent_light']);
+  B.forEach(b => addBox(level0, b));
+}
+
+// ------------------------------------------------------------------ une image
+function place(c, sh, ox, oy, oz, yawOff) {
+  cam.position.set(ox + c.pos[0] + sh.x, oy + c.pos[1] + sh.y, oz + c.pos[2]);
   cam.rotation.order = 'YXZ';
-  cam.rotation.set(-(c.pitch + sh.pitch) * D, (180 - (c.yaw + sh.yaw)) * D, -c.roll * D);
+  cam.rotation.set(-(c.pitch + sh.pitch) * D, (180 - (c.yaw + yawOff + sh.yaw)) * D, -(c.roll ?? 0) * D);
   cam.fov = c.fov; cam.updateProjectionMatrix();
-  for (const id in figs) pose(figs[id], sample(figs[id].f.track, t), t);
+}
+function frame(t) {
+  const L = data.landing, landing = t >= L.start;
+  const sh = shake(t);
+  let sc = scene;
+  if (landing) {
+    const lt = t - L.start, c = sample(L.camera, lt);
+    place(c, { x: sh.x * 0.5, y: sh.y * 0.5, yaw: sh.yaw * 0.5, pitch: sh.pitch * 0.5 }, 0.5, 0, 0.5, 180);
+    sc = level0;
+  } else {
+    place(sample(data.camera, t), sh, 0, 0, 0, 0);
+    for (const id in figs) pose(figs[id], sample(figs[id].f.track, t), t);
+  }
   renderer.setViewport(120, 0, 720, 540); renderer.setScissor(120, 0, 720, 540); renderer.setScissorTest(true);
-  renderer.setClearColor(0x000000); renderer.render(scene, cam);
-  overlay(t);
+  cam.aspect = 4 / 3; cam.updateProjectionMatrix();
+  renderer.setClearColor(0x000000); renderer.render(sc, cam);
+  overlay(t, landing);
+}
+function view(x, y, z, yaw, pitch, fov) { // le décor, vu d'où l'on veut (sans figurants qui bougent)
+  for (const id in figs) pose(figs[id], figs[id].f.idle, 0);
+  place({ pos: [x, y, z], yaw, pitch, roll: 0, fov }, { x: 0, y: 0, yaw: 0, pitch: 0 }, 0, 0, 0, 0);
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, 960, 540); cam.aspect = 960 / 540; cam.updateProjectionMatrix();
+  renderer.render(scene, cam); ov.clearRect(0, 0, 960, 540);
 }
 
 function active(list, t) { return list.filter(e => t >= e.t && t < e.end); }
-function overlay(t) {
+function noise(alpha) { const img = ov.createImageData(720, 540); for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = alpha; } ov.putImageData(img, 120, 0); }
+function overlay(t, landing) {
+  const L = data.landing, ft = landing ? t - L.start : t;
   ov.clearRect(0, 0, 960, 540);
   ov.fillStyle = '#000'; ov.fillRect(0, 0, 120, 540); ov.fillRect(840, 0, 120, 540);
-  const fx = active(data.effects, t).map(e => e.fx);
-  if (fx.includes('snow')) { const img = ov.createImageData(720, 540); for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 180; } ov.putImageData(img, 120, 0); }
+  const fx = active(landing ? L.effects : data.effects, ft).map(e => e.fx);
+  const black = fx.includes('black'), stat = !black && (fx.includes('static') || (!landing && t >= data.cut_at));
+  gl.style.filter = fx.includes('blur') ? 'blur(2px) brightness(1.08)' : '';
+  if (stat) { noise(255); ov.fillStyle = 'rgba(255,255,255,.3)'; ov.fillRect(120, (t * 300) % 540, 720, 50); document.getElementById('tv').textContent = t.toFixed(2) + ' s'; return; }
+  if (fx.includes('snow')) noise(150);
   if (fx.includes('tear')) { for (let k = 0; k < 8; k++) { const y = Math.random() * 540; ov.drawImage(gl, 120, y, 720, 14, 120 + (Math.random() - 0.5) * 80, y, 720, 14); } }
-  if (fx.includes('black')) { ov.fillStyle = '#000'; ov.fillRect(120, 0, 720, 540); }
+  const fl = active(landing ? L.effects : data.effects, ft).find(e => e.fx === 'flash');
+  if (fl) { ov.fillStyle = 'rgba(255,255,255,' + (0.9 * (1 - (ft - fl.t) / (fl.end - fl.t))) + ')'; ov.fillRect(120, 0, 720, 540); }
+  if (black) { ov.fillStyle = '#000'; ov.fillRect(120, 0, 720, 540); }
   ov.font = 'bold 22px monospace'; ov.fillStyle = '#f2f2f2';
-  if (t < 1.4) ov.fillText('▶ PLAY', 150, 50);
-  else if (!fx.includes('black')) { if (Math.floor(t * 2) % 2 === 0) { ov.fillStyle = '#e22'; ov.fillText('●', 150, 50); } ov.fillStyle = '#f2f2f2'; ov.fillText('REC', 175, 50); }
-  if (!fx.includes('black')) {
-    ov.fillText(data.stamp, 150, 505);
+  if (!black) {
+    if (t < data.rec_at) ov.fillText('▶ PLAY', 150, 50);
+    else { if (Math.floor(t * 2) % 2 === 0) { ov.fillStyle = '#e22'; ov.fillText('●', 150, 50); } ov.fillStyle = '#f2f2f2'; ov.fillText('REC', 175, 50); }
+    const lost = landing && ft < 6.5;
+    ov.fillText(lost ? data.stamp.replace(/[0-9A-Z]/g, () => '0123456789?#'[Math.floor(Math.random() * 12)]) : data.stamp, 150, 505);
     const s = 7 * 3600 + 14 * 60 + Math.floor(t) + 47, hh = Math.floor(s / 3600), mm = Math.floor(s / 60) % 60, ss = s % 60;
-    ov.fillText('PM ' + hh + ':' + String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0'), 590, 505);
+    ov.fillText(lost ? 'PM --:--:--' : 'PM ' + hh + ':' + String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0'), 590, 505);
   }
-  for (const s of active(data.subtitles, t)) {
+  if (!landing) for (const s of active(data.subtitles, t)) {
     ov.font = '20px system-ui'; const line = s.text; const w = ov.measureText(line).width;
     ov.fillStyle = 'rgba(0,0,0,.55)'; ov.fillRect(480 - w / 2 - 10, 430, w + 20, 30);
     ov.fillStyle = '#fff'; ov.fillText(line, 480 - w / 2, 452);
@@ -158,22 +262,28 @@ function overlay(t) {
   document.getElementById('tv').textContent = t.toFixed(2) + ' s';
 }
 
-fetch('../../src/main/resources/assets/takuma-backrooms/tournage/plateau.json').then(r => r.json()).then(async d => {
-  data = d;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: COLORS.gray_concrete }));
-  ground.rotation.x = -Math.PI / 2; scene.add(ground);
-  d.boxes.forEach(addBox);
+// ------------------------------------------------------------------ chargement
+Promise.all([
+  fetch('../../src/main/resources/assets/takuma-backrooms/tournage/plateau.json').then(r => r.json()),
+  fetch('textures/index.json').then(r => r.ok ? r.json() : {}).catch(() => ({})),
+]).then(async ([d, idx]) => {
+  data = d; INDEX = idx;
+  d.boxes.forEach(b => addBox(scene, b));
+  buildLevel0();
   for (const f of d.figurants) {
     const img = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = '../../src/main/resources/assets/takuma-backrooms/textures/entity/figurant/' + f.skin + '.png'; });
     figs[f.id] = makeFig(f, skinColors(img));
   }
-  const slider = document.getElementById('t');
+  const total = d.landing.start + d.landing.length;
+  const slider = document.getElementById('t'); slider.max = total;
   slider.oninput = () => frame(+slider.value);
   let playing = false, t0 = 0;
   document.getElementById('play').onclick = () => { playing = true; t0 = performance.now() - slider.value * 1000; };
-  (function loop() { if (playing) { const t = (performance.now() - t0) / 1000; if (t > 15.5) playing = false; slider.value = t; frame(t); } requestAnimationFrame(loop); })();
-  frame(+(P.get('t') ?? 0));
+  (function loop() { if (playing) { const t = (performance.now() - t0) / 1000; if (t > total) playing = false; slider.value = t; frame(t); } requestAnimationFrame(loop); })();
+  if (Object.keys(TEX).length) await new Promise(ok => { THREE.DefaultLoadingManager.onLoad = ok; setTimeout(ok, 8000); });
   window.seek = t => { frame(t); return t; };
+  window.view = view;
+  if (P.get('view')) view(...P.get('view').split(',').map(Number)); else frame(+(P.get('t') ?? 0));
   window.ready = true;
 });
 </script></body></html>

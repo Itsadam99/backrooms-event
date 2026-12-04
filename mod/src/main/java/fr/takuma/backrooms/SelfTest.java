@@ -109,9 +109,13 @@ final class SelfTest {
             fr.takuma.backrooms.tournage.PlateauBuilder.build(plateau);
             BlockPos o = new BlockPos(pl.origin[0], pl.origin[1], pl.origin[2]);
             check(plateau.getBlockState(o.add(0, 1, -7)).isOf(net.minecraft.block.Blocks.RED_TERRACOTTA)
-                    && plateau.getBlockState(o.add(0, -1, 30)).isOf(net.minecraft.block.Blocks.GRAY_CONCRETE), "plateau : le conteneur est posé sur le sol en béton");
+                    && plateau.getBlockState(o.add(0, -1, 12)).isOf(net.minecraft.block.Blocks.GRAY_CONCRETE)
+                    && plateau.getBlockState(o.add(40, -1, 40)).isOf(net.minecraft.block.Blocks.GRASS_BLOCK), "plateau : le conteneur sur le parking, l'herbe autour");
+            check(plateau.getBlockState(o.add(0, -4, 8)).isAir() && plateau.getBlockState(o.add(0, -22, 8)).isAir()
+                    && plateau.getBlockState(o.add(0, -7, 8)).getBlock() != net.minecraft.block.Blocks.STONE
+                    && !plateau.getBlockState(o.add(0, -7, 8)).isAir(), "plateau : les étages de la chute sont creusés sous la caméra");
             check(plateau.getBlockState(o.add(-27, 6, 0)).isOf(net.minecraft.block.Blocks.BARRIER), "plateau : mur invisible au-dessus du grillage");
-            check(pl.figurants.size() == 5 && pl.camera.size() >= 10 && pl.teleportAt < pl.landingStart, "plateau : figurants, caméra et timing de la cinématique lus");
+            check(pl.figurants.size() == 5 && pl.camera.size() >= 10 && pl.cutAt < pl.teleportAt && pl.teleportAt < pl.landingStart, "plateau : figurants, caméra et timing de la cinématique lus");
         }
 
         // La chute : du monde normal au Level 0, passe-muraille du mod coupé à l'arrivée, inventaire gardé.

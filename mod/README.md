@@ -29,8 +29,10 @@ java -Dtakuma.selftest=true -jar fabric-server-launch.jar nogui --port 25570 --u
 | `tools/menu/` | Outils du menu principal (rendu du Level 0, lettrage) |
 | `src/main/java/fr/takuma/backrooms/tournage` | Le lobby plateau de tournage : lecture de `plateau.json` (`Plateau`) et construction du décor (`PlateauBuilder`) |
 | `src/main/java/fr/takuma/backrooms/client/tournage` | Les figurants du plateau et la cinématique d'intro jouée dans le jeu (`Tournage`) |
-| `tools/tournage/gen_plateau.py` | Écrit `plateau.json` (décor, figurants, caméra, sous-titres, sons, effets) et les skins des figurants. `animatique.html` relit ce fichier pour prévisualiser la cinématique dans le navigateur |
+| `tools/tournage/gen_plateau.py` | Écrit `plateau.json` (décor, étages de la chute, figurants, caméra, sous-titres, sons, effets) et les skins des figurants |
+| `tools/tournage/gen_voix.py` | Les voix de la cinématique (synthèse edge-tts, son de caméscope) et leurs durées (`voix.json`). Pour une vraie voix : poser son `.ogg` à la place, puis `python gen_voix.py --durees` |
+| `tools/tournage/animatique.html` | Rejoue la cinématique et montre le décor dans le navigateur (`?t=12`, `?view=x,y,z,lacet,tangage,champ`). Les vraies textures viennent de `python textures.py` (hors dépôt) |
 
-Le lobby est un plateau de tournage dans sa propre dimension (`takuma-backrooms:plateau`). Au lancement d'une partie, chaque joueur voit la cinématique dans le jeu (vue du caméraman, il recule et tombe dans les Backrooms) ; le serveur le pose au Level 0 pendant l'écran noir. `/bk intro` la rejoue sans lancer de partie, `/bk lobby construire` reconstruit le plateau. Pour changer la mise en scène, modifier `gen_plateau.py`, le relancer, puis recompiler.
+Le lobby est un plateau de tournage dans sa propre dimension (`takuma-backrooms:plateau`). Au lancement d'une partie, chaque joueur voit la cinématique dans le jeu (vue du caméraman, il recule, passe à travers le sol et les étages des Backrooms construits sous le plateau) ; le serveur le pose au Level 0 pendant la neige de la cassette, puis la caméra crève le plafond du Level 0 et se relève. `/bk intro` la rejoue sans lancer de partie, `/bk lobby construire` reconstruit le plateau. Pour changer la mise en scène, modifier `gen_plateau.py`, le relancer, puis recompiler.
 
 Les textes de l'event sont en français, au vouvoiement, en phrases complètes. Chaque message du chat commence par le préfixe « Backrooms » (`Msg.of`).

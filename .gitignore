@@ -35,3 +35,7 @@ serveur/usercache.json
 
 # Site : les notes internes restent hors du dépôt public
 site/com/
+
+# Voix de synthèse brutes (gen_voix.py) et textures Minecraft pour l'animatique
+mod/tools/tournage/voix_brutes/
+mod/tools/tournage/textures/
