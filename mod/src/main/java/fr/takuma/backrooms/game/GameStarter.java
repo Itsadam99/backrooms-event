@@ -173,19 +173,9 @@ public final class GameStarter {
         state.landed = false;
         state.markDirty();
 
-        // Annonce et compte à rebours, puis la chute.
-        for (ServerPlayerEntity p : players) title(p, "Les Backrooms s'ouvrent", "Tenez-vous à votre escouade.", 10, 50, 10);
-        for (int i = 3; i >= 1; i--) {
-            int n = i;
-            Scheduler.later((4 - i) * 20 + 40, srv -> {
-                for (ServerPlayerEntity p : srv.getPlayerManager().getPlayerList()) {
-                    title(p, String.valueOf(n), "", 0, 22, 0);
-                    p.playSound(SoundEvents.BLOCK_NOTE_BLOCK_HAT.value(), SoundCategory.MASTER, 1f, 0.5f + n * 0.1f);
-                }
-            });
-        }
-        // La chute : la caméra tremble, on s'enfonce dans le sol, et chacun arrive à sa place au Level 0.
-        Scheduler.later(120, srv -> Descent.begin(srv, spots, () -> land(srv, minutes)));
+        // La cinématique du tournage pour tout le monde (une seconde et demie après, le temps que le serveur souffle),
+        // le passage au Level 0 pendant son écran noir, puis la partie.
+        Scheduler.later(30, srv -> Descent.begin(srv, spots, () -> land(srv, minutes)));
         TakumaBackrooms.LOGGER.info("Partie lancée : {} joueurs, {} escouades", players.size(), teams);
         return null;
     }

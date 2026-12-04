@@ -356,7 +356,7 @@ public final class GameManager {
             SpbBridge.setCutscene(player, false);
             Descent.arrive(player, lateWorld, late);
         } else if (running && r.squad != null && r.inGame() && !Descent.running()
-                && player.getWorld().getRegistryKey() == net.minecraft.world.World.OVERWORLD) {
+                && Lobby.surface(player.getWorld())) {
             Squad squad = state.squads.get(r.squad);
             ServerWorld level0 = Levels.world(server, Levels.LEVEL0);
             if (squad != null && squad.drop != null && level0 != null) {

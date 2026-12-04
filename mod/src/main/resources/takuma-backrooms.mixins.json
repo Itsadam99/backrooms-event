@@ -11,7 +11,10 @@
     "SplashOverlayMixin",
     "ScreenBackgroundMixin",
     "EntryListWidgetMixin",
-    "PressableWidgetMixin"
+    "PressableWidgetMixin",
+    "TournageHudMixin",
+    "TournagePlayersMixin",
+    "TournageInputMixin"
   ],
   "injectors": {
     "defaultRequire": 1

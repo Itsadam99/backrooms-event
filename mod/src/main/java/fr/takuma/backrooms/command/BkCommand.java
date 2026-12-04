@@ -94,6 +94,8 @@ public final class BkCommand {
                 .then(literal("fin").executes(ctx -> { GameManager.close(ctx.getSource().getServer()); return 1; }))
                 .then(literal("etat").executes(BkCommand::status))
                 .then(literal("titres").executes(BkCommand::previewTitles))
+                .then(literal("intro").executes(ctx -> playIntro(ctx, ctx.getSource().getServer().getPlayerManager().getPlayerList()))
+                        .then(argument("joueurs", EntityArgumentType.players()).executes(ctx -> playIntro(ctx, EntityArgumentType.getPlayers(ctx, "joueurs")))))
                 .then(literal("skinwalker").then(argument("joueur", EntityArgumentType.player()).executes(BkCommand::forceSkinwalker)))
                 .then(literal("lobby").executes(BkCommand::setLobby)
                         .then(literal("construire").executes(BkCommand::buildLobby))
@@ -326,7 +328,14 @@ public final class BkCommand {
 
     private static int buildLobby(CommandContext<ServerCommandSource> ctx) {
         GameState state = state(ctx);
-        var world = ctx.getSource().getServer().getOverworld();
+        var server = ctx.getSource().getServer();
+        var plateau = fr.takuma.backrooms.game.Levels.world(server, fr.takuma.backrooms.tournage.Plateau.WORLD);
+        if (plateau != null) {
+            fr.takuma.backrooms.tournage.PlateauBuilder.install(state, plateau);
+            ok(ctx, "Le plateau de tournage est reconstruit, c'est le lobby. Tapez /bk lobby tous pour y envoyer tout le monde.");
+            return 1;
+        }
+        var world = server.getOverworld();
         var placed = fr.takuma.backrooms.game.VillageLobby.setUp(world);
         boolean village = placed != null;
         BlockPos spawn = village ? placed.spot() : fr.takuma.backrooms.game.LobbyBuilder.build(world);
@@ -338,6 +347,13 @@ public final class BkCommand {
         ok(ctx, village ? "Le lobby est maintenant dans un village de plaine près du spawn, en " + spawn.toShortString() + "."
                 : "Aucun village près du spawn : le lobby de secours est construit dans le ciel, en " + spawn.toShortString() + ".");
         return 1;
+    }
+
+    /** Rejoue la cinématique du tournage, sans partie (pour la régler ou la montrer). */
+    private static int playIntro(CommandContext<ServerCommandSource> ctx, java.util.Collection<ServerPlayerEntity> players) {
+        players.forEach(p -> fr.takuma.backrooms.net.Net.intro(p, true));
+        ok(ctx, "Cinématique lancée pour " + players.size() + " joueur" + (players.size() > 1 ? "s." : "."));
+        return players.size();
     }
 
     private static int allToLobby(CommandContext<ServerCommandSource> ctx) {

@@ -26,7 +26,12 @@ public final class Lobby {
         if (server == null) return false;
         GameState st = GameState.get(server);
         if (st.phase != GameState.Phase.RUNNING) return true;
-        return p.getWorld().getRegistryKey() == World.OVERWORLD;
+        return surface(p.getWorld());
+    }
+
+    /** Hors des Backrooms : le monde normal ou le plateau de tournage. */
+    public static boolean surface(World w) {
+        return w.getRegistryKey() == World.OVERWORLD || w.getRegistryKey().getValue().toString().equals(fr.takuma.backrooms.tournage.Plateau.WORLD);
     }
 
     /** Attend-on au village (pas de partie, ou le départ n'a pas encore atterri) ? */
@@ -46,13 +51,14 @@ public final class Lobby {
             HungerManager h = p.getHungerManager();
             if (h.getFoodLevel() < 20) h.setFoodLevel(20);
             if (h.getSaturationLevel() < 5f) h.setSaturationLevel(5f);
-            boolean surface = p.getWorld().getRegistryKey() == World.OVERWORLD;
+            boolean surface = surface(p.getWorld());
             if (surface && SpbBridge.isFlashLightOn(p)) SpbBridge.setFlashLight(p, false);
             if (waiting && surface && st.lobbyMin != null && !p.isCreative() && !p.isSpectator() && !Descent.holds(p.getUuid())) {
                 double x = p.getX(), z = p.getZ();
                 if (x < st.lobbyMin.getX() || x > st.lobbyMax.getX() + 1 || z < st.lobbyMin.getZ() || z > st.lobbyMax.getZ() + 1) {
                     BlockPos spawn = st.lobby != null ? st.lobby.pos() : server.getOverworld().getSpawnPos();
-                    ServerWorld world = server.getOverworld();
+                    ServerWorld world = st.lobby != null && Levels.world(server, st.lobby.world()) != null ? Levels.world(server, st.lobby.world()) : server.getOverworld();
+                    if (p.getWorld() != world) continue;
                     p.teleport(world, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, p.getYaw(), p.getPitch());
                     Msg.bar(p, "§eRestez dans le village, la partie part d'ici.");
                 }
