@@ -120,7 +120,7 @@ public final class Tournage {
         while (soundIdx < p.sounds.size() && p.sounds.get(soundIdx).t() <= t) play(p.sounds.get(soundIdx++));
 
         if (!landing()) {
-            if (onSet(w) && t < 15.05) {
+            if (onSet(w) && t < p.cutAt + 0.05) {
                 for (Plateau.Figurant f : p.figurants) {
                     FigurantEntity e = PUPPETS.get(f.id());
                     if (e == null) continue;
@@ -133,7 +133,7 @@ public final class Tournage {
                 aim(w, p.origin[0] + c.x() + sh[0], p.origin[1] + c.y() + sh[1], p.origin[2] + c.z(), c.yaw() + (float) sh[2], c.pitch() + (float) sh[3]);
             }
             boolean inLevel0 = w.getRegistryKey().getValue().toString().equals(LEVEL0);
-            if (test && t >= 15.6) { stop(); return; }
+            if (test && t >= p.cutAt + 0.6) { stop(); return; }
             if (!test && inLevel0 && t >= p.landingStart) {
                 landStart = t;
                 landAt = mc.player.getPos();
@@ -247,8 +247,15 @@ public final class Tournage {
         int fw = Math.min(w, h * 4 / 3), x0 = (w - fw) / 2, x1 = x0 + fw;
         List<Plateau.Effect> list = landing() ? p.landingEffects : p.effects;
         double ft = landing() ? t - landStart : t;
-        boolean black = fx(list, ft, "black") || (!landing() && t >= 15.0);
+        boolean black = fx(list, ft, "black");
+        boolean stat = !black && (fx(list, ft, "static") || (!landing() && t >= p.cutAt));
         ThreadLocalRandom r = ThreadLocalRandom.current();
+        if (stat) { // plus de signal : la neige de la cassette, le temps de passer au Level 0
+            staticNoise(c, x0, x1, h, r);
+            c.fill(0, 0, x0, h, 0xFF000000);
+            c.fill(x1, 0, w, h, 0xFF000000);
+            return;
+        }
 
         if (!black) {
             float sc = (float) Gfx.scale();
@@ -293,7 +300,7 @@ public final class Tournage {
             m.push();
             m.translate(x0 + 14, 12, 0);
             m.scale(2, 2, 1);
-            if (t < 1.4) c.drawText(MC.textRenderer, Text.literal("▶ PLAY"), 0, 0, 0xFFF0F0F0, true);
+            if (t < p.recAt) c.drawText(MC.textRenderer, Text.literal("▶ PLAY"), 0, 0, 0xFFF0F0F0, true);
             else {
                 if ((Util.getMeasuringTimeMs() / 500) % 2 == 0) c.drawText(MC.textRenderer, Text.literal("●"), 0, 0, 0xFFE02020, true);
                 c.drawText(MC.textRenderer, Text.literal("REC"), 9, 0, 0xFFF0F0F0, true);
@@ -302,9 +309,11 @@ public final class Tournage {
             m.push();
             m.translate(x0 + 14, h - 30, 0);
             m.scale(2, 2, 1);
-            c.drawText(MC.textRenderer, Text.literal(p.stamp), 0, 0, 0xFFF0F0F0, true);
+            // Au Level 0, la date et l'heure de la cassette ne veulent plus rien dire.
+            boolean lost = landing() && ft < 6.5 && (Util.getMeasuringTimeMs() / 90) % 7 != 0;
+            c.drawText(MC.textRenderer, Text.literal(lost ? scramble(p.stamp, r) : p.stamp), 0, 0, 0xFFF0F0F0, true);
             int s = 7 * 3600 + 14 * 60 + 47 + (int) t;
-            String clock = String.format("PM %d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
+            String clock = lost ? "PM --:--:--" : String.format("PM %d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
             m.pop();
             m.push();
             m.translate(x1 - 14 - MC.textRenderer.getWidth(clock) * 2, h - 30, 0);
@@ -328,5 +337,35 @@ public final class Tournage {
                 }
             }
         }
+    }
+
+    /** La neige pleine d'une cassette sans signal, avec les bandes qui défilent. */
+    private static void staticNoise(DrawContext c, int x0, int x1, int h, ThreadLocalRandom r) {
+        c.fill(x0, 0, x1, h, 0xFF2A2A2A);
+        float sc = (float) Gfx.scale();
+        int fw = x1 - x0;
+        float gu = r.nextInt(256), gv = r.nextInt(256);
+        RenderSystem.enableBlend();
+        for (int k = 0; k < 2; k++) {
+            c.setShaderColor(1, 1, 1, 0.95f);
+            Gfx.quad(c, Brand.GRAIN, x0, 0, x1, h, gu / 256f, gv / 256f, (gu + fw * sc * 2) / 256f, (gv + h * sc * 2) / 256f);
+            gu = r.nextInt(256);
+            gv = r.nextInt(256);
+        }
+        c.setShaderColor(1, 1, 1, 1);
+        int roll = (int) ((Util.getMeasuringTimeMs() / 6) % Math.max(1, h));
+        c.fill(x0, roll, x1, Math.min(h, roll + h / 9), 0x55FFFFFF);
+        c.fill(x0, (roll + h / 2) % h, x1, Math.min(h, (roll + h / 2) % h + 3), 0x80000000);
+        for (int k = 0; k < 6; k++) {
+            int y = r.nextInt(h);
+            c.fill(x0, y, x1, y + 1 + r.nextInt(3), r.nextBoolean() ? 0x90FFFFFF : 0x90000000);
+        }
+    }
+
+    private static String scramble(String s, ThreadLocalRandom r) {
+        String glyphs = "0123456789?#-:/";
+        StringBuilder b = new StringBuilder();
+        for (char ch : s.toCharArray()) b.append(ch == ' ' || r.nextInt(3) == 0 ? ch : glyphs.charAt(r.nextInt(glyphs.length())));
+        return b.toString();
     }
 }

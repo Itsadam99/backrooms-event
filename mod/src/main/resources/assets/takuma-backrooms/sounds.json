@@ -1,0 +1,114 @@
+{
+  "tournage.acouphene": {
+    "sounds": [
+      {
+        "name": "takuma-backrooms:tournage/acouphene",
+        "stream": false
+      }
+    ]
+  },
+  "tournage.action": {
+    "sounds": [
+      {
+        "name": "takuma-backrooms:tournage/action",
+        "stream": false
+      }
+    ]
+  },
+  "tournage.attends": {
+    "sounds": [
+      {
+        "name": "takuma-backrooms:tournage/attends",
+        "stream": false
+      }
+    ]
+  },
+  "tournage.ca_tourne": {
+    "sounds": [
+      {
+        "name": "takuma-backrooms:tournage/ca_tourne",
+        "stream": false
+      }
+    ]
+  },
+  "tournage.chute_vent": {
+    "sounds": [
+      {
+        "name": "takuma-backrooms:tournage/chute_vent",
+        "stream": false
+      }
+    ]
+  },
+  "tournage.coupez": {
+    "sounds": [
+      {
+        "name": "takuma-backrooms:tournage/coupez",
+        "stream": false
+      }
+    ]
+  },
+  "tournage.encore": {
+    "sounds": [
+      {
+        "name": "takuma-backrooms:tournage/encore",
+        "stream": false
+      }
+    ]
+  },
+  "tournage.genial": {
+    "sounds": [
+      {
+        "name": "takuma-backrooms:tournage/genial",
+        "stream": false
+      }
+    ]
+  },
+  "tournage.impact_sol": {
+    "sounds": [
+      {
+        "name": "takuma-backrooms:tournage/impact_sol",
+        "stream": false
+      }
+    ]
+  },
+  "tournage.moteur": {
+    "sounds": [
+      {
+        "name": "takuma-backrooms:tournage/moteur",
+        "stream": false
+      }
+    ]
+  },
+  "tournage.neige_vhs": {
+    "sounds": [
+      {
+        "name": "takuma-backrooms:tournage/neige_vhs",
+        "stream": false
+      }
+    ]
+  },
+  "tournage.recule": {
+    "sounds": [
+      {
+        "name": "takuma-backrooms:tournage/recule",
+        "stream": false
+      }
+    ]
+  },
+  "tournage.sequence": {
+    "sounds": [
+      {
+        "name": "takuma-backrooms:tournage/sequence",
+        "stream": false
+      }
+    ]
+  },
+  "tournage.traversee_sourde": {
+    "sounds": [
+      {
+        "name": "takuma-backrooms:tournage/traversee_sourde",
+        "stream": false
+      }
+    ]
+  }
+}

@@ -15,6 +15,6 @@ Les jars ne sont pas dans le dépôt : ils sont trop gros et appartiennent à le
 | `voicechat-fabric-1.20.1-2.6.27.jar` | Chat vocal de proximité |
 | `ferritecore-6.0.1-fabric.jar`, `modernfix-fabric-5.25.2+mc1.20.1.jar` | Mémoire et démarrage plus rapide |
 
-Côté joueurs, le pack ajoute ModMenu, Replay Mod et Sound Physics Remastered (inutiles sur le serveur).
+Côté joueurs, le pack ajoute ModMenu, Replay Mod et Sound Physics Remastered, plus deux mods pour les petits PC : EntityCulling 1.12.2 (ne dessine pas les entités cachées derrière les murs) et Dynamic FPS 3.11.4 (baisse les FPS quand le jeu est en arrière-plan). Ils sont inutiles sur le serveur. Sodium, Embeddium, Rubidium et OptiFine sont incompatibles avec le rendu du mod Backrooms (Veil).
 
-Le serveur lui-même : Fabric 1.20.1 (`fabric-server-launch.jar`, Fabric Loader 0.20.1 comme le serveur actuel), Java 17 ou plus. Au premier lancement, il télécharge Minecraft et crée le monde. Le lobby se pose tout seul dans un village.
+Le serveur lui-même : Fabric 1.20.1 (`fabric-server-launch.jar`, Fabric Loader 0.20.1 comme le serveur actuel), Java 17 ou plus. Au premier lancement, il télécharge Minecraft et crée le monde. Le lobby (le plateau de tournage) se construit tout seul.

@@ -22,8 +22,8 @@ import java.util.Map;
 
 /** Construit le plateau de tournage dans son monde, d'après plateau.json. */
 public final class PlateauBuilder {
-    /** Version du lobby (GameState.lobbyVersion) : 4 = le plateau de tournage. */
-    public static final int VERSION = 4;
+    /** Version du lobby (GameState.lobbyVersion) : 4 = le plateau de tournage, 5 = le plateau enrichi et la chute. */
+    public static final int VERSION = 5;
 
     private PlateauBuilder() {}
 
@@ -60,15 +60,31 @@ public final class PlateauBuilder {
         BlockPos o = new BlockPos(p.origin[0], p.origin[1], p.origin[2]);
         List<BlockPos> connect = new ArrayList<>();
         BlockPos.Mutable m = new BlockPos.Mutable();
-        int count = 0;
+        int count = 0, cleared = 0;
+        BlockState air = Blocks.AIR.getDefaultState();
+        for (int[] c : p.clear) { // l'ancien décor s'en va d'abord
+            for (int x = c[0]; x <= c[3]; x++) {
+                for (int z = c[2]; z <= c[5]; z++) {
+                    for (int y = c[1]; y <= c[4]; y++) {
+                        m.set(o.getX() + x, o.getY() + y, o.getZ() + z);
+                        if (!w.getBlockState(m).isAir()) {
+                            w.removeBlockEntity(m);
+                            w.setBlockState(m, air, Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+                            cleared++;
+                        }
+                    }
+                }
+            }
+        }
         for (Plateau.Box b : p.boxes) {
             BlockState s = state(b.block());
             for (int x = b.x0(); x <= b.x1(); x++) {
                 for (int y = b.y0(); y <= b.y1(); y++) {
                     for (int z = b.z0(); z <= b.z1(); z++) {
                         m.set(o.getX() + x, o.getY() + y, o.getZ() + z);
-                        w.setBlockState(m, s, Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
                         if (s.getBlock() instanceof PaneBlock) connect.add(m.toImmutable());
+                        if (w.getBlockState(m) == s) continue; // déjà en place (reconstruction)
+                        w.setBlockState(m, s, Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
                         count++;
                     }
                 }
@@ -102,7 +118,7 @@ public final class PlateauBuilder {
                 sign.markDirty();
             }
         }
-        TakumaBackrooms.LOGGER.info("Plateau de tournage construit en {} ms ({} blocs)", System.currentTimeMillis() - t, count);
+        TakumaBackrooms.LOGGER.info("Plateau de tournage construit en {} ms ({} blocs posés, {} retirés)", System.currentTimeMillis() - t, count, cleared);
         return new BlockBox(o.getX() + x0 + 1, w.getBottomY(), o.getZ() + p.wallFrom[2], o.getX() + x1 - 1, w.getTopY(), o.getZ() + z1 - 1);
     }
 

@@ -14,7 +14,8 @@
     "PressableWidgetMixin",
     "TournageHudMixin",
     "TournagePlayersMixin",
-    "TournageInputMixin"
+    "TournageInputMixin",
+    "TournageLoadingMixin"
   ],
   "injectors": {
     "defaultRequire": 1
