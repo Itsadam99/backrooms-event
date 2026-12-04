@@ -1,6 +1,6 @@
 {
   "name": "takuma-installer",
-  "version": "1.0.30-backrooms.9",
+  "version": "1.0.30-backrooms.10",
   "description": "Installeur officiel de Takuma Launcher",
   "main": "main.js",
   "author": "Takuma",
@@ -22,7 +22,7 @@
     },
     "extraResources": [
       {
-        "from": "../dist/Takuma Launcher Setup 1.0.30-backrooms.9.exe",
+        "from": "../dist/Takuma Launcher Setup 1.0.30-backrooms.10.exe",
         "to": "setup.exe"
       },
       {
