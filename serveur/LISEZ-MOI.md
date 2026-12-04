@@ -23,9 +23,9 @@ Le jar des addons doit être le même sur le serveur et dans le pack des joueurs
 4. Ouvrir les ports : **25565 en TCP** (Minecraft) et **24454 en UDP** (chat vocal).
 5. Mémoire : `RAM=10G ./start.sh`. Compte environ 8 Go pour 48 joueurs.
 
-Au premier démarrage, le **lobby se pose tout seul dans un vrai village de plaine près du spawn**, sur un terrain plat, au sol près de la cloche, en plein jour (le cycle jour/nuit est figé). Les villageois et les animaux restent ; les monstres sont retirés ; une mare de lave autour du village devient une mare d'eau. Une clôture en bois (et un mur invisible au-dessus) entoure le village : qui s'en échappe quand même est ramené à la cloche. Au lobby, on est invincible et on n'a jamais faim, et le rendu reste celui de Minecraft classique (l'effet VHS et la lampe torche du mod ne s'activent que dans les Backrooms). Les joueurs y apparaissent tant qu'aucune partie ne tourne.
+Le **lobby est un plateau de tournage**, dans un monde à part (`takuma-backrooms:plateau`) qui se construit tout seul au premier démarrage : sol en béton, conteneurs, entrepôt, projecteurs, camion de l'équipe, chaise du réalisateur, table du catering, à la tombée du jour (l'heure est figée). L'équipe du film est là : le réalisateur, l'assistant au clap, le perchiste, un acteur, et quelqu'un en costume de singe sur le conteneur. Un grillage (et un mur invisible au-dessus) entoure le plateau : qui s'en échappe quand même est ramené au point d'apparition. Au lobby, on est invincible et on n'a jamais faim, et le rendu reste celui de Minecraft classique (l'effet VHS et la lampe torche du mod ne s'activent que dans les Backrooms). Les joueurs y apparaissent tant qu'aucune partie ne tourne.
 
-La liste des joueurs (Tab) reste vide pendant tout l'event : personne ne peut voir qui est encore là, mort ou transformé. Un monde qui avait encore l'ancien lobby dans le ciel bascule tout seul sur le village au prochain démarrage.
+La liste des joueurs (Tab) reste vide pendant tout l'event : personne ne peut voir qui est encore là, mort ou transformé. Un monde qui avait encore un ancien lobby (le village ou celui dans le ciel) bascule tout seul sur le plateau au prochain démarrage.
 
 ## Lancer une partie
 
@@ -34,11 +34,11 @@ Une seule commande, pour un opérateur : **`/bk start`** (ou `/backroom start`, 
 Tout se fait ensuite tout seul :
 
 1. Escouades de 4 tirées au sort parmi les joueurs connectés (ceux en spectateur ne jouent pas : la régie se met en spectateur avant).
-2. Compte à rebours, puis la chute (voir plus bas).
+2. La cinématique de départ (voir plus bas).
 3. À l'arrivée seulement : rôles et outils (caméraman, opérateur radio, cartographe, électricien avec 2 fusibles), 32 steaks et 2 piles pour chacun, et les 5 morceaux de clé de chaque escouade, qui partent chez les autres escouades.
 4. Règles du jeu : coordonnées cachées (F3 et module), pas de garde d'inventaire.
 5. Portes de sortie posées au Level 0, loin du centre, et au Level 1, chacune avec un boîtier électrique.
-6. La chute : la caméra tremble, on s'enfonce dans le sol du village et ça grésille, puis tout le monde voit la cinématique du mod (on tombe du plafond du Level 0 et on se réveille au sol). Pendant le fondu au noir de la fin, chaque escouade est posée à un endroit différent du Level 0, loin des portes. Un joueur déconnecté pendant la chute rejoint son escouade à sa reconnexion.
+6. La cinématique, jouée dans le jeu pour chaque joueur : on voit par le caméscope du caméraman, image 4:3 de cassette. Le clap, la scène du singe sur le conteneur, « Coupez ! », puis le réalisateur demande de reculer encore un peu... et le caméraman passe à travers le sol. Pendant l'écran noir, chaque escouade est posée à un endroit différent du Level 0, loin des portes ; la caméra tombe du plafond, choc au sol, et on se relève. La partie démarre à ce moment. Pendant la cinématique, on ne peut pas bouger et les autres joueurs sont cachés. Un joueur déconnecté pendant le départ rejoint son escouade à sa reconnexion.
 
 Avec une seule escouade (une partie de test), il n'y a pas de clé à reconstituer : la dernière sortie est déjà ouverte.
 
@@ -79,7 +79,8 @@ Le mod enchaîne ses niveaux : Level 0 → Level 1 → Level 2 (ou 324) → Pool
 | `/bk give <joueurs> outil <rôle>` / `fusible [n]` / `cle <escouade> <n>` / `cassette <id>` / `combinaison` / `pile` | Donne un objet précis |
 | `/bk skinwalker <joueur>` | Lance un Skinwalker sur ce joueur (test, ou pour pimenter) |
 | `/bk lobby tous` | Renvoie tout le monde au lobby |
-| `/bk lobby construire` | Replace le lobby dans le village le plus proche du spawn (ou, sans village, construit le lobby de secours dans le ciel) |
+| `/bk lobby construire` | Reconstruit le plateau de tournage et en refait le lobby |
+| `/bk intro [joueurs]` | Rejoue la cinématique de départ (sans le passage au Level 0), pour la voir ou la tester |
 | `/bk regie …` | Réglages à la main : escouades, rôles, clés, cassettes, infos radio/plan, sortie, cage |
 
 La régie (opérateurs) garde toujours son **comparateur** : au lobby, il ouvre la configuration de la partie ; pendant la partie, il ouvre les commandes (pause, temps restant et état des escouades, lancer un Skinwalker, terminer la partie en deux clics).
