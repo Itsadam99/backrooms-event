@@ -25,5 +25,8 @@
   "item.takuma-backrooms.combinaison_bottes": "Hazmat boots",
   "item.takuma-backrooms.telephone": "Phone",
   "item.takuma-backrooms.ses_yeux": "Its eyes",
-  "item.takuma-backrooms.pile": "Battery"
+  "item.takuma-backrooms.pile": "Battery",
+  "item.takuma-backrooms.clap": "Clapperboard",
+  "item.takuma-backrooms.perche": "Boom pole",
+  "entity.takuma-backrooms.figurant": "Extra"
 }

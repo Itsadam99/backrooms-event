@@ -27,6 +27,7 @@ public class TakumaBackrooms implements ModInitializer {
     @Override
     public void onInitialize() {
         ModBlocks.init();
+        fr.takuma.backrooms.entity.ModEntities.init();
         ModItems.init();
         ModParticles.init();
 
@@ -106,6 +107,15 @@ public class TakumaBackrooms implements ModInitializer {
                 state.landed = true;
                 state.markDirty();
                 LOGGER.warn("Départ interrompu (serveur arrêté pendant la chute) : retour au lobby, relancez /bk start");
+            }
+            // Le lobby, c'est le plateau de tournage (le village ne sert plus qu'en secours, si le monde plateau manque).
+            var plateau = fr.takuma.backrooms.game.Levels.world(server, fr.takuma.backrooms.tournage.Plateau.WORLD);
+            if (plateau != null) {
+                if (state.lobby == null || !fr.takuma.backrooms.tournage.Plateau.WORLD.equals(state.lobby.world())
+                        || state.lobbyVersion < fr.takuma.backrooms.tournage.PlateauBuilder.VERSION) {
+                    fr.takuma.backrooms.tournage.PlateauBuilder.install(state, plateau);
+                }
+                return;
             }
             if (state.lobby == null || fr.takuma.backrooms.game.VillageLobby.isOldSkyLobby(state.lobby)) {
                 var placed = fr.takuma.backrooms.game.VillageLobby.setUp(server.getOverworld());

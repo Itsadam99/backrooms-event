@@ -52,6 +52,11 @@ public class TakumaBackroomsClient implements ClientModInitializer {
             String color = buf.readString();
             client.execute(() -> fr.takuma.backrooms.client.fx.ToolFx.key(color));
         });
+        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(fr.takuma.backrooms.entity.ModEntities.FIGURANT, fr.takuma.backrooms.client.tournage.FigurantRenderer::new);
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(fr.takuma.backrooms.net.Net.INTRO, (client, handler, buf, sender) -> {
+            boolean test = buf.readBoolean();
+            client.execute(() -> fr.takuma.backrooms.client.tournage.Tournage.start(test));
+        });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(fr.takuma.backrooms.net.Net.PANEL, (client, handler, buf, sender) -> {
             int entered = buf.readVarInt(), status = buf.readVarInt();
             client.execute(() -> {
@@ -77,6 +82,7 @@ public class TakumaBackroomsClient implements ClientModInitializer {
         Zoom.key = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.takuma-backrooms.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "key.categories.takuma-backrooms"));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             LobbyLook.tick(client);
+            fr.takuma.backrooms.client.tournage.Tournage.tick(client);
             while (modsKey.wasPressed()) {
                 if (client.currentScreen == null) client.setScreen(new ModsScreen(null));
             }

@@ -101,6 +101,19 @@ final class SelfTest {
         cmd("bk regie info radio 3 Les néons cassés, au bout du couloir.");
         check(state.cassettes.containsKey("k7") && state.infos.containsKey("radio:3"), "cassette et info radio enregistrées");
 
+        // Le plateau de tournage (le lobby) : son monde, le décor, le mur invisible, la mise en scène.
+        ServerWorld plateau = Levels.world(server, fr.takuma.backrooms.tournage.Plateau.WORLD);
+        check(plateau != null, "le monde du plateau de tournage existe");
+        if (plateau != null) {
+            fr.takuma.backrooms.tournage.Plateau pl = fr.takuma.backrooms.tournage.Plateau.get();
+            fr.takuma.backrooms.tournage.PlateauBuilder.build(plateau);
+            BlockPos o = new BlockPos(pl.origin[0], pl.origin[1], pl.origin[2]);
+            check(plateau.getBlockState(o.add(0, 1, -7)).isOf(net.minecraft.block.Blocks.RED_TERRACOTTA)
+                    && plateau.getBlockState(o.add(0, -1, 30)).isOf(net.minecraft.block.Blocks.GRAY_CONCRETE), "plateau : le conteneur est posé sur le sol en béton");
+            check(plateau.getBlockState(o.add(-27, 6, 0)).isOf(net.minecraft.block.Blocks.BARRIER), "plateau : mur invisible au-dessus du grillage");
+            check(pl.figurants.size() == 5 && pl.camera.size() >= 10 && pl.teleportAt < pl.landingStart, "plateau : figurants, caméra et timing de la cinématique lus");
+        }
+
         // La chute : du monde normal au Level 0, passe-muraille du mod coupé à l'arrivée, inventaire gardé.
         ServerWorld overworld = server.getOverworld();
         BlockPos sp = overworld.getSpawnPos();

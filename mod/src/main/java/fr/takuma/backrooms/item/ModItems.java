@@ -22,6 +22,9 @@ public final class ModItems {
     public static final Item CASSETTE = register("cassette", new CassetteItem(new Item.Settings().maxCount(1)));
     public static final Item FUSE = register("fusible", new FuseItem(new Item.Settings().maxCount(16)));
     public static final Item BATTERY = register("pile", new BatteryItem(new Item.Settings().maxCount(16)));
+    /** Accessoires du plateau de tournage (tenus par les figurants). */
+    public static final Item CLAP = register("clap", new Item(new Item.Settings().maxCount(1)));
+    public static final Item PERCHE = register("perche", new Item(new Item.Settings().maxCount(1)));
 
     public static final Item SKINWALKER_EYES = register("ses_yeux", new SkinwalkerEyesItem(new Item.Settings().rarity(Rarity.EPIC)));
     public static final Item PHONE = register("telephone", new PhoneItem(new Item.Settings()));

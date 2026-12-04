@@ -440,6 +440,39 @@ ITEMS['pile'] = ([
     Box((7.2, 1, 7.2), (8.8, 1.5, 8.8), 'metal'),
 ], disp(gui=(20, -30, 20), gs=1.0, fp=(0, -10, 10), ft=(-2.5, 3.5, -0.5), fs=0.75, tp=(90, 0, 0), ts=.5, hold=(8, 6, 8)))
 
+
+# Les accessoires du tournage (tenus par les figurants du plateau).
+def clap_board(im):
+    d = ImageDraw.Draw(im)
+    w, h = im.size
+    for y in (h * .34, h * .62):
+        d.line([2, y, w - 3, y], fill=(225, 225, 220, 255))
+    d.line([w * .45, h * .34, w * .45, h - 3], fill=(225, 225, 220, 255))
+    ptext(im, 3, 2, 'TAKUMA', (235, 235, 230), 1)
+    ptext(im, 3, int(h * .38), 'SC 4', (235, 235, 230), 1)
+    ptext(im, int(w * .5), int(h * .38), 'PR 2', (235, 235, 230), 1)
+
+
+def clap_stripes(im):
+    d = ImageDraw.Draw(im)
+    w, h = im.size
+    for k in range(-h, w, 8):
+        d.polygon([(k, h), (k + 4, h), (k + 4 + h, 0), (k + h, 0)], fill=(235, 235, 230, 255))
+
+
+ITEMS['clap'] = ([
+    Box((3, 2, 7.5), (13, 10, 8.5), 'black', {'south': clap_board, 'north': clap_board}),
+    Box((3, 10, 7.5), (13, 11.6, 8.5), 'black', {'south': clap_stripes, 'north': clap_stripes, 'up': clap_stripes}),
+    Box((3, 11.6, 7.5), (13, 13.2, 8.5), 'black', {'south': clap_stripes, 'north': clap_stripes}, rot={'angle': -22.5, 'axis': 'z', 'origin': [3, 11.6, 8]}),
+], disp(gui=(10, 180, 0), gs=1.0, fp=(0, 170, 0), ft=(-2.5, 3.5, -0.5), fs=0.8, tp=(90, 180, 0), ts=.55, hold=(8, 3, 8)))
+
+ITEMS['perche'] = ([
+    Box((7.6, 7.6, -8), (8.4, 8.4, 24), 'black'),
+    Box((7.3, 7.3, 18), (8.7, 8.7, 24), 'rubber'),
+    Box((6.4, 6.2, -16), (9.6, 9.8, -8), 'grey', {'north': lambda im: grille(im, step=2, r=.6, col=(70, 70, 74))}),
+    Box((7.2, 8.4, -12), (8.8, 9.2, -10), 'black'),
+], disp(gui=(30, 225, 0), gs=.4, fp=(0, -10, 0), ft=(-2.5, 3.5, -0.5), fs=0.6, tp=(0, 0, 0), ts=1.0, hold=(8, 8, 21)))
+
 # le talkie : la face avant reste unie (écran et grille sont des pavés à part)
 
 def eye(im):

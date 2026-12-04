@@ -31,6 +31,9 @@ public final class Net {
     /** Client vers serveur : un symbole pressé sur le panneau. */
     public static final Identifier PANEL_PRESS = TakumaBackrooms.id("panel_press");
 
+    /** Le lancement de la cinématique du tournage (test : sans passage au Level 0). */
+    public static final Identifier INTRO = TakumaBackrooms.id("intro");
+
     /** État du panneau à symboles. */
     public static final int PANEL_TYPING = 0, PANEL_OK = 1, PANEL_WRONG = 2;
 
@@ -62,6 +65,12 @@ public final class Net {
         buf.writeVarInt(lines.size());
         for (Text t : lines) buf.writeText(t);
         send(p, JOURNAL, buf);
+    }
+
+    public static void intro(ServerPlayerEntity p, boolean test) {
+        PacketByteBuf buf = PacketByteBufs.create();
+        buf.writeBoolean(test);
+        send(p, INTRO, buf);
     }
 
     public static void panel(ServerPlayerEntity p, int entered, int status) {

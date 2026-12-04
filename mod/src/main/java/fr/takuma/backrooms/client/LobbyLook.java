@@ -68,7 +68,8 @@ public final class LobbyLook {
             broken = true;
             return;
         }
-        boolean village = mc.world != null && mc.world.getRegistryKey() == World.OVERWORLD;
+        boolean village = mc.world != null && (mc.world.getRegistryKey() == World.OVERWORLD
+                || mc.world.getRegistryKey().getValue().toString().equals(fr.takuma.backrooms.tournage.Plateau.WORLD));
         if (village && !overridden) { write(CLASSIC); overridden = true; }
         else if (!village && overridden) { write(saved); overridden = false; }
     }
