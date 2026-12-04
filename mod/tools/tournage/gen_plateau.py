@@ -20,7 +20,6 @@ import math
 import os
 import random
 
-from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(HERE, '..', '..', 'src', 'main', 'resources', 'assets', 'takuma-backrooms')
@@ -42,6 +41,31 @@ def sign(x, y, z, rot, *lines):
 
 
 LIGHT = 'minecraft:light[level=15]'
+
+# ---------------------------------------------------------------- les objets du décor en 3D (tools/deco/gen_deco.py)
+with open(os.path.join(HERE, '..', 'deco', 'deco.json'), encoding='utf-8') as f:
+    DECO = json.load(f)
+props = []
+
+
+def yaw_to(x, z, tx, tz):
+    """Le lacet (Minecraft) pour regarder de (x, z) vers (tx, tz)."""
+    return round(-math.degrees(math.atan2(tx - x, tz - z)), 1)
+
+
+def prop(model, x, y, z, yaw=180, solid=True, bright=False):
+    """Pose un modèle 3D (affiché par le jeu des joueurs) et remplit sa place de barrières invisibles."""
+    d = DECO[model]
+    th = math.radians(180 - yaw)  # même rotation que le jeu : l'avant du modèle (-z) part vers le lacet voulu
+    c, sn = math.cos(th), math.sin(th)
+    pts = [(mx * c + mz * sn, -mx * sn + mz * c) for mx in d['x'] for mz in d['z']]
+    xs, zs = [x + a for a, _ in pts], [z + b for _, b in pts]
+    radius = max(max(abs(a), abs(b)) for a, b in pts) + 0.5
+    props.append({'model': model, 'pos': [x, y, z], 'yaw': yaw, 'scale': d['scale'], 'bright': bright,
+                  'radius': round(radius, 2), 'height': round(d['h'] + 0.2, 2)})
+    if solid:
+        box(math.floor(min(xs) + .2), math.floor(y), math.floor(min(zs) + .2),
+            math.floor(max(xs) - .2), math.floor(y + d['h'] - .1), math.floor(max(zs) - .2), 'minecraft:barrier')
 rng = random.Random(12)
 
 # ================================================================ le terrain
@@ -156,26 +180,17 @@ while n < 500:
     else:
         put(x, 0, z, rng.choice(['minecraft:dandelion', 'minecraft:poppy', 'minecraft:oxeye_daisy', 'minecraft:cornflower']))
 
-# ================================================================ les conteneurs
-def container(x0, y0, z0, x1, z1, base, rib):
-    box(x0, y0, z0, x1, y0 + 2, z1, base)
-    for x in range(x0, x1 + 1, 2):  # nervures de la tôle, sur les deux longs côtés
-        box(x, y0, z0, x, y0 + 2, z0, rib)
-        box(x, y0, z1, x, y0 + 2, z1, rib)
-    box(x1, y0, z0, x1, y0 + 2, z1, rib)  # portes au bout
-
-
-container(-6, 0, -8, 5, -6, 'minecraft:red_terracotta', 'minecraft:brown_terracotta')   # le conteneur du plan
-for z in (-8, -6):
-    box(6, 0, z, 6, 2, z, 'minecraft:iron_bars')  # barres de fermeture
-container(-17, 0, -14, -6, -12, 'minecraft:blue_terracotta', 'minecraft:cyan_terracotta')
-container(-17, 3, -14, -6, -12, 'minecraft:green_terracotta', 'minecraft:lime_terracotta')
-container(9, 0, -15, 20, -13, 'minecraft:white_terracotta', 'minecraft:light_gray_terracotta')
-container(10, 3, -15, 21, -13, 'minecraft:light_blue_terracotta', 'minecraft:cyan_terracotta')
-container(12, 0, -20, 23, -18, 'minecraft:orange_terracotta', 'minecraft:brown_terracotta')
-container(-26, 0, -19, -15, -17, 'minecraft:gray_terracotta', 'minecraft:black_terracotta')
-container(-25, 3, -19, -14, -17, 'minecraft:yellow_terracotta', 'minecraft:orange_terracotta')
-container(-26, 0, -9, -21, -7, 'minecraft:purple_terracotta', 'minecraft:magenta_terracotta')
+# ================================================================ les conteneurs (modèles 3D)
+prop('conteneur_40_rouge', 0.05, 0, -7, 180)            # le conteneur du plan : le singe est dessus (hauteur 2,6)
+prop('conteneur_40_bleu', -11.5, 0, -13, 180)
+prop('conteneur_40_vert', -11.0, 2.6, -13, 180)
+prop('conteneur_40_blanc', 14.5, 0, -14, 180)
+prop('conteneur_20_jaune', 13.0, 2.6, -14, 180)
+prop('conteneur_40_orange', 17.0, 0, -19, 0)
+prop('conteneur_40_gris', -20.0, 0, -18.5, 180)
+prop('conteneur_20_bordeaux', -22.0, 2.6, -18.5, 180)
+prop('conteneur_20_bleu', -23.8, 0, -8, 90)
+prop('conteneur_20_vert', 23.5, 0, -6.5, -90)
 
 # ================================================================ l'entrepôt au fond : « PLATEAU 4 »
 box(-30, 0, -40, 30, 13, -22, 'minecraft:light_gray_concrete')
@@ -242,17 +257,10 @@ def paint(text, cx, top, z, block):
 paint('PLATEAU 4', 0, 12, -22, 'minecraft:black_concrete')
 
 # ================================================================ les projecteurs du tournage
-def film_light(x, z, head, back_dz=1):
-    box(x, 0, z, x, 3, z, 'minecraft:iron_bars')        # pied chromé
-    put(x, 4, z, head)                                  # la lampe, tournée vers la scène
-    put(x, 4, z + back_dz, 'minecraft:black_concrete')  # le boîtier, côté caméra
-    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        put(x + dx, 0, z + dz, 'minecraft:iron_trapdoor[half=bottom]')
-
-
-film_light(-9, 0, 'minecraft:ochre_froglight')
-film_light(9, -1, 'minecraft:ochre_froglight')
-film_light(-10, -5, 'minecraft:pearlescent_froglight')
+for (lx, lz) in ((-9, 0), (9, -1), (-10, -5)):  # projecteurs à lentille, braqués sur le conteneur
+    ly = yaw_to(lx, lz, 0, -6.5)
+    prop('projecteur', lx, 0, lz, ly)
+    prop('projecteur_lentille', lx, 0, lz, ly, solid=False, bright=True)
 # Ballon éclairant au-dessus du plateau, à gauche.
 box(-15, 0, -3, -15, 8, -3, 'minecraft:iron_bars')
 box(-16, 9, -4, -14, 10, -2, 'minecraft:pearlescent_froglight')
@@ -268,21 +276,15 @@ for p in [(-6, 2, -2), (6, 2, -2), (0, 4, -4), (0, 2, 3), (0, 2, 8), (0, 2, 16),
 # ================================================================ la caméra B sur ses rails, le camion, les câbles
 box(-5, 0, 4, -5, 0, 10, 'minecraft:rail[shape=north_south]')
 box(-5, 0, 12, -5, 0, 15, 'minecraft:rail[shape=north_south]')
-put(-5, 0, 11, 'minecraft:smooth_stone_slab[type=bottom]')
-put(-5, 1, 11, 'minecraft:iron_bars')
-put(-5, 2, 11, 'minecraft:black_concrete')
-put(-5, 2, 10, 'minecraft:tinted_glass')
-box(11, 0, 2, 15, 2, 9, 'minecraft:white_concrete')  # le camion de l'équipe
-box(11, 1, 2, 15, 1, 9, 'minecraft:red_concrete')
-box(12, 1, 2, 14, 2, 2, 'minecraft:black_stained_glass')
-for x in (11, 15):
-    box(x, 2, 3, x, 2, 4, 'minecraft:black_stained_glass')
-    for z in (3, 8):
-        put(x, 0, z, 'minecraft:coal_block')
-sign(13, 0, 10, 0, 'TAKUMA', 'PRODUCTIONS', '', 'Matériel image')
-for (x, y, z) in ((10, 0, 10), (10, 1, 10), (11, 0, 11), (16, 0, 3), (16, 0, 4), (16, 1, 3)):  # caisses de matériel
-    put(x, y, z, 'minecraft:black_concrete')
-    put(x, y + 1, z, 'minecraft:iron_trapdoor[half=bottom]') if (x, y + 1, z) not in ((10, 1, 10), (16, 1, 3)) else None
+prop('camera_pied', -5, 0, 11, 180)                     # la caméra B, sur ses rails
+prop('camion_prod', 13, 0, 5.5, 180)                      # le camion de l'équipe
+prop('caisse_cam', 10.4, 0, 10.2, 75)
+prop('caisse_son', 10.6, 0, 11.4, 95)
+prop('caisse_cam', 10.4, 0.575, 10.2, 80, solid=False)
+prop('caisse_son', 16.3, 0, 3.4, 10)
+prop('plot', -2.6, 0, 23.6, 0, solid=False)
+prop('plot', 2.6, 0, 23.6, 0, solid=False)
+prop('plot', -3.2, 0, 9.4, 0, solid=False)
 box(-12, 0, 5, -11, 0, 6, 'minecraft:iron_block')  # le groupe électrogène et ses câbles
 put(-12, 1, 5, 'minecraft:hopper')
 box(-10, 0, 5, -9, 0, 5, 'minecraft:black_carpet')
@@ -294,12 +296,9 @@ box(9, 0, 1, 9, 0, 0, 'minecraft:black_carpet')
 for (x, z) in ((3, 7), (9, 7), (3, 12), (9, 12)):
     box(x, 0, z, x, 2, z, 'minecraft:iron_bars')
 box(3, 3, 7, 9, 3, 12, 'minecraft:white_wool')
-put(5, 0, 8, 'minecraft:spruce_stairs[facing=south]')  # le fauteuil du réalisateur
-put(7, 0, 8, 'minecraft:spruce_stairs[facing=south]')
-box(6, 0, 7, 8, 0, 7, 'minecraft:spruce_slab[type=top]')
-put(6, 1, 7, 'minecraft:black_concrete')  # les écrans de contrôle
-put(8, 1, 7, 'minecraft:black_concrete')
-put(7, 1, 7, 'minecraft:flower_pot')
+prop('fauteuil_realisateur', 5.5, 0, 8.6, 180, solid=False)   # le réalisateur s'y assoit
+prop('fauteuil_plateau', 7.6, 0, 8.6, 185)
+prop('chariot_ecrans', 6.6, 0, 6.9, 180)                      # ses écrans, tournés vers lui
 
 # ================================================================ la table du catering sous son auvent rayé
 for (x, z) in ((-15, 9), (-10, 9), (-15, 13), (-10, 13)):
@@ -315,46 +314,19 @@ put(-15, 0, 12, 'minecraft:barrel[facing=up]')
 put(-10, 0, 12, 'minecraft:barrel[facing=up]')
 
 # ================================================================ les loges, les toilettes de chantier, les voitures
-def trailer(x0, z0, label):
-    box(x0, 1, z0, x0 + 8, 3, z0 + 2, 'minecraft:white_concrete')
-    box(x0, 1, z0, x0 + 8, 1, z0 + 2, 'minecraft:light_gray_concrete')
-    for x in (x0 + 2, x0 + 6):
-        put(x, 0, z0, 'minecraft:black_concrete')
-        put(x, 0, z0 + 2, 'minecraft:black_concrete')
-    for x in (x0 + 1, x0 + 6, x0 + 7):
-        put(x, 2, z0 + 2, 'minecraft:glass_pane')
-        put(x, 2, z0, 'minecraft:glass_pane')
-    put(x0 + 3, 1, z0 + 2, 'minecraft:spruce_door[half=lower,facing=north,hinge=left]')
-    put(x0 + 3, 2, z0 + 2, 'minecraft:spruce_door[half=upper,facing=north,hinge=left]')
-    put(x0 + 3, 0, z0 + 3, 'minecraft:stone_brick_stairs[facing=north]')
-    box(x0 + 5, 4, z0 + 1, x0 + 6, 4, z0 + 1, 'minecraft:light_gray_concrete')
-    sign(x0 + 4, 0, z0 + 3, 0, label)
-
-
-trailer(16, 12, 'LOGES')
-trailer(16, 18, 'MAQUILLAGE')
-for z in (22, 23):
-    box(25, 0, z, 25, 2, z, 'minecraft:blue_concrete')
-    put(25, 3, z, 'minecraft:white_concrete')
-
-
-def car(x0, z0, color):
-    body = 'minecraft:%s_concrete' % color
-    box(x0, 0, z0, x0 + 1, 0, z0 + 4, body)
-    for z in (z0, z0 + 4):
-        for x in (x0, x0 + 1):
-            pass
-    for z in (z0 + 1, z0 + 3):
-        put(x0 - 0, 0, z, 'minecraft:black_concrete')
-        put(x0 + 1, 0, z, 'minecraft:black_concrete')
-    box(x0, 1, z0, x0 + 1, 1, z0, 'minecraft:%s_carpet' % color)
-    box(x0, 1, z0 + 1, x0 + 1, 1, z0 + 3, 'minecraft:black_stained_glass')
-    box(x0, 1, z0 + 4, x0 + 1, 1, z0 + 4, 'minecraft:%s_carpet' % color)
-
-
-car(-25, 16, 'red')
-car(-20, 15, 'blue')
-car(-24, 22, 'white')
+prop('caravane_loges', 20.5, 0, 13.4, 90)
+prop('caravane_maquillage', 20.5, 0, 19.6, 90)
+sign(18, 0, 16, 0, 'LOGES')
+sign(18, 0, 22, 0, 'MAQUILLAGE')
+prop('toilettes', 25.2, 0, 21.2, -90)
+prop('toilettes', 25.2, 0, 22.7, -90)
+prop('chaise_pliante', 17.5, 0, 15.6, 20)
+prop('chaise_pliante', -14.2, 0, 10.4, 10)
+prop('chaise_pliante', -11.2, 0, 12.6, 200)
+prop('voiture_berline_rouge', -24.2, 0, 18.8, 0)
+prop('voiture_citadine_bleue', -20.6, 0, 18.4, 8)
+prop('voiture_break_verte', -17.0, 0, 19.2, 180)
+prop('voiture_citadine_blanche', -24.0, 0, 13.6, 186)
 
 # ================================================================ l'attente des joueurs : gradins sous les guirlandes
 box(-8, 0, 19, 8, 0, 19, 'minecraft:spruce_slab[type=bottom]')
@@ -462,49 +434,142 @@ def K(t, pos, yaw, pitch, roll, fov, lin=False):
 
 
 # ================================================================ les figurants
-# Poses : stand, walk, crouch, sit, arms_up, recoil, clap_ready, clap, talk, wave, reach, boom.
+# Poses : stand, walk, crouch, sit, sit_monitor, sit_ground, arms_up, chest_beat, jump, recoil, clap_ready, clap,
+# talk, wave, push, point, reach, boom, cross_arms, drink, carry, hands_hips, laugh, thumbs, write.
+# « look » : ce que le figurant regarde (cam = la caméra, l'id d'un autre figurant, ou [x, y, z]).
 def track(*keys):
-    return [{'t': T(t), 'pos': pos, 'yaw': yaw, 'pose': pose} for (t, pos, yaw, pose) in keys]
+    out = []
+    for k in keys:
+        t, pos, yaw, pose = k[:4]
+        key = {'t': T(t), 'pos': pos, 'yaw': yaw, 'pose': pose}
+        if len(k) > 4 and k[4] is not None:
+            key['look'] = k[4]
+        out.append(key)
+    return out
 
 
+def loop(*keys):
+    """Boucle de vie au lobby (temps en secondes, la dernière clé ferme la boucle)."""
+    out = []
+    for k in keys:
+        t, pos, yaw, pose = k[:4]
+        key = {'t': t, 'pos': pos, 'yaw': yaw, 'pose': pose}
+        if len(k) > 4 and k[4] is not None:
+            key['look'] = k[4]
+        out.append(key)
+    return out
+
+
+MONITORS = [6.6, 1.0, 6.9]
+SET = [0.0, 1.4, -5.0]
+TOP = 2.6  # le dessus du conteneur du plan
 figurants = [
     {'id': 'assistant', 'skin': 'assistant', 'item': 'takuma-backrooms:clap',
      'idle': {'pos': [2.0, 0, 2.5], 'yaw': 30, 'pose': 'stand'},
+     'loop': loop((0, [2.0, 0, 2.5], 30, 'stand', 'realisateur'), (6, [2.0, 0, 2.5], 30, 'clap_ready', 'realisateur'),
+                  (7.5, [2.0, 0, 2.5], 30, 'stand', None), (10, [2.6, 0, 3.2], 60, 'walk', None), (12, [3.4, 0, 4.4], 20, 'stand', 'realisateur'),
+                  (18, [3.4, 0, 4.4], 20, 'cross_arms', None), (22, [2.6, 0, 3.2], 210, 'walk', None), (24, [2.0, 0, 2.5], 30, 'stand', None)),
+     'period': 24,
      'track': track(
-         (0.0, [0.6, 0, 2.6], 0, 'clap_ready'),
-         (2.2, [0.6, 0, 2.6], 0, 'clap'),
-         (2.5, [0.6, 0, 2.6], 90, 'walk'),
-         (3.8, [-6.0, 0, 1.8], 90, 'stand'),
+         (0.0, [0.6, 0, 2.6], 0, 'clap_ready', 'cam'),
+         (2.2, [0.6, 0, 2.6], 0, 'clap', 'cam'),
+         (2.5, [0.6, 0, 2.6], 90, 'walk', None),
+         (3.8, [-6.0, 0, 1.8], 120, 'stand', 'acteur'),
+         (6.3, [-6.0, 0, 1.8], 140, 'stand', 'singe'),
+         (7.7, [-6.0, 0, 1.8], 140, 'recoil', 'singe'),
+         (8.3, [-6.0, 0, 1.8], 140, 'laugh', 'acteur'),
+         (10.2, [-6.0, 0, 1.8], 120, 'cross_arms', 'realisateur'),
      )},
     {'id': 'perchiste', 'skin': 'perchiste', 'item': 'takuma-backrooms:perche',
-     'idle': {'pos': [-4.0, 0, -1.0], 'yaw': 160, 'pose': 'stand'},
-     'track': track((0.0, [-4.0, 0, -1.2], 160, 'boom'))},
+     'idle': {'pos': [-4.0, 0, -1.0], 'yaw': 200, 'pose': 'boom'},
+     'loop': loop((0, [-4.0, 0, -1.0], 200, 'boom', SET), (9, [-4.0, 0, -1.0], 170, 'boom', [0, 1.6, -3]), (18, [-4.0, 0, -1.0], 200, 'boom', SET)),
+     'period': 18,
+     'track': track(
+         (0.0, [-4.0, 0, -1.2], 160, 'boom', 'acteur'),
+         (7.7, [-4.0, 0, -1.0], 160, 'boom', 'singe'),
+         (8.4, [-4.0, 0, -1.0], 170, 'boom', 'acteur'),
+     )},
     {'id': 'acteur', 'skin': 'acteur', 'item': None,
      'idle': {'pos': [3.5, 0, -3.5], 'yaw': 0, 'pose': 'stand'},
+     'loop': loop((0, [3.2, 0, -3.4], 20, 'stand', None), (5, [3.2, 0, -3.4], 20, 'talk', 'maquilleuse'), (11, [3.2, 0, -3.4], 300, 'stand', SET),
+                  (16, [3.2, 0, -3.4], 20, 'hands_hips', None), (20, [3.2, 0, -3.4], 20, 'stand', None)),
+     'period': 20,
      'track': track(
-         (0.0, [4.2, 0, -3.6], 90, 'stand'),
-         (3.8, [4.2, 0, -3.6], 90, 'walk'),
-         (6.3, [0.4, 0, -3.6], 130, 'stand'),
-         (6.5, [0.4, 0, -3.6], 175, 'recoil'),
-         (7.1, [0.3, 0, -2.5], 175, 'recoil'),
-         (8.4, [0.3, 0, -2.5], 20, 'stand'),
+         (0.0, [4.2, 0, -3.6], 90, 'stand', 'singe'),
+         (3.8, [4.2, 0, -3.6], 90, 'walk', None),
+         (6.0, [0.6, 0, -3.6], 120, 'stand', 'singe'),
+         (6.3, [0.5, 0, -3.5], 170, 'recoil', 'singe'),
+         (7.1, [0.4, 0, -3.0], 175, 'recoil', 'singe'),
+         (7.65, [0.3, 0, -2.4], 175, 'sit_ground', 'singe'),
+         (8.0, [0.3, 0, -1.9], 175, 'sit_ground', 'singe'),
+         (8.4, [0.3, 0, -1.9], 175, 'laugh_ground', 'singe'),
+         (9.7, [0.3, 0, -1.9], 175, 'sit_ground', 'singe'),
+         (10.0, [0.3, 0, -2.0], 170, 'stand', 'singe'),
+         (10.6, [0.3, 0, -2.0], 200, 'laugh', 'maquilleuse'),
+         (12.0, [0.3, 0, -2.0], 200, 'stand', 'maquilleuse'),
      )},
     {'id': 'singe', 'skin': 'singe', 'item': None,
-     'idle': {'pos': [-1.5, 3, -7], 'yaw': 0, 'pose': 'crouch'},
+     'idle': {'pos': [-1.5, TOP, -7], 'yaw': 0, 'pose': 'crouch'},
+     'loop': loop((0, [-1.5, TOP, -7], 0, 'crouch', None), (8, [-1.5, TOP, -7], 20, 'crouch', None), (9, [-1.5, TOP, -7], 20, 'stand', None),
+                  (11, [-1.5, TOP, -7], 20, 'chest_beat', None), (12.5, [-1.5, TOP, -7], 0, 'crouch', None), (20, [-1.5, TOP, -7], 0, 'crouch', None)),
+     'period': 20,
      'track': track(
-         (0.0, [-0.6, 3, -7.2], 10, 'crouch'),
-         (6.2, [-0.4, 3, -6.6], 0, 'arms_up'),
-         (8.4, [-0.4, 3, -6.6], 20, 'stand'),
+         (0.0, [-0.6, TOP, -7.2], 10, 'crouch', None),
+         (5.9, [-0.5, TOP, -7.0], 5, 'crouch', 'acteur'),
+         (6.2, [-0.4, TOP, -6.8], 0, 'arms_up', 'acteur'),
+         (6.6, [-0.4, TOP, -6.7], 0, 'chest_beat', 'cam'),
+         (7.2, [-0.3, TOP, -6.6], 0, 'jump', 'acteur'),
+         (7.4, [-0.1, TOP + 0.5, -5.8], 0, 'jump', 'acteur'),
+         (7.65, [0.2, 0, -4.6], 0, 'crouch', 'acteur'),
+         (7.8, [0.2, 0, -4.5], 0, 'arms_up', 'acteur'),
+         (8.3, [0.2, 0, -4.5], 350, 'laugh', 'acteur'),
+         (9.2, [0.2, 0, -3.2], 0, 'walk', 'acteur'),
+         (9.6, [0.25, 0, -3.0], 0, 'reach', 'acteur'),
+         (10.4, [0.4, 0, -3.1], 340, 'thumbs', 'cam'),
+         (11.6, [0.4, 0, -3.1], 20, 'stand', 'acteur'),
      )},
     {'id': 'realisateur', 'skin': 'realisateur', 'item': None,
-     'idle': {'pos': [5.5, 0, 8.5], 'yaw': 180, 'pose': 'sit'},
+     'idle': {'pos': [5.5, 0, 8.6], 'yaw': 180, 'pose': 'sit_monitor', 'look': MONITORS},
+     'loop': loop((0, [5.5, 0, 8.6], 180, 'sit_monitor', MONITORS), (12, [5.5, 0, 8.6], 180, 'sit', SET), (16, [5.5, 0, 8.6], 180, 'talk', 'assistant'),
+                  (21, [5.5, 0, 8.6], 180, 'sit_monitor', MONITORS), (26, [5.5, 0, 8.6], 180, 'sit_monitor', MONITORS)),
+     'period': 26,
      'track': track(
-         (0.0, [5.5, 0, 8.5], 180, 'sit'),
-         (8.0, [5.5, 0, 8.5], 180, 'talk'),
-         (8.6, [5.4, 0, 7.8], 140, 'walk'),
-         (10.6, [2.0, 0, 3.4], 35, 'talk'),
-         (12.2, [2.0, 0, 3.4], 30, 'wave'),
-         (14.2, [1.7, 0, 4.4], 15, 'reach'),
+         (0.0, [5.5, 0, 8.6], 180, 'sit_monitor', MONITORS),
+         (0.2, [5.5, 0, 8.6], 180, 'sit', SET),
+         (7.7, [5.5, 0, 8.6], 180, 'recoil', 'singe'),
+         (8.0, [5.5, 0, 8.6], 180, 'talk', SET),
+         (8.6, [5.4, 0, 7.9], 140, 'walk', 'acteur'),
+         (10.6, [2.0, 0, 3.4], 35, 'talk', 'cam'),
+         (11.2, [2.0, 0, 3.4], 30, 'push', 'cam'),
+         (12.2, [2.0, 0, 3.4], 30, 'wave', 'cam'),
+         (14.0, [1.7, 0, 4.4], 15, 'reach', 'cam'),
+     )},
+    {'id': 'machiniste', 'skin': 'machiniste', 'item': None,
+     'idle': {'pos': [-10.5, 0, 6.4], 'yaw': 60, 'pose': 'stand'},
+     'loop': loop((0, [-10.5, 0, 6.4], 60, 'drink', None), (8, [-10.5, 0, 6.4], 60, 'stand', 'maquilleuse'), (10, [-12.0, 0, 9.0], 200, 'walk', None),
+                  (12, [-12.6, 0, 10.6], 180, 'stand', None), (17, [-12.0, 0, 9.0], 20, 'walk', None), (19, [-10.5, 0, 6.4], 60, 'drink', None),
+                  (26, [-10.5, 0, 6.4], 60, 'drink', None)),
+     'period': 26,
+     'track': track(
+         (0.0, [-15.0, 0, -9.6], 270, 'carry', None),
+         (0.5, [-15.0, 0, -9.6], 270, 'carry', None),
+         (4.5, [-7.2, 0, -9.8], 270, 'carry', None),
+         (4.9, [-7.2, 0, -9.8], 220, 'stand', 'singe'),
+         (7.7, [-7.2, 0, -9.8], 220, 'recoil', 'singe'),
+         (8.3, [-7.2, 0, -9.8], 220, 'laugh', 'acteur'),
+         (9.6, [-7.2, 0, -9.8], 220, 'hands_hips', 'acteur'),
+     )},
+    {'id': 'maquilleuse', 'skin': 'maquilleuse', 'item': None,
+     'idle': {'pos': [17.6, 0, 16.6], 'yaw': 200, 'pose': 'stand'},
+     'loop': loop((0, [17.6, 0, 16.6], 200, 'stand', None), (6, [17.6, 0, 16.6], 200, 'cross_arms', None), (12, [16.2, 0, 13.0], 160, 'walk', None),
+                  (15, [9.6, 0, 9.6], 120, 'walk', None), (17, [9.0, 0, 9.0], 150, 'talk', 'realisateur'), (25, [9.6, 0, 9.6], 300, 'walk', None),
+                  (28, [16.2, 0, 13.0], 330, 'walk', None), (31, [17.6, 0, 16.6], 200, 'stand', None)),
+     'period': 31,
+     'track': track(
+         (0.0, [-2.6, 0, 9.4], 180, 'stand', SET),
+         (8.8, [-2.6, 0, 9.4], 170, 'walk', 'acteur'),
+         (10.4, [-0.6, 0, -1.4], 170, 'write', 'acteur'),
+         (12.6, [-0.6, 0, -1.4], 170, 'write', 'acteur'),
      )},
 ]
 
@@ -514,12 +579,19 @@ camera = [K(T(t), pos, yaw, pitch, roll, fov) for (t, pos, yaw, pitch, roll, fov
     (0.0, [0.25, 1.55, 6.3], 180, 2, 0, 62),
     (2.0, [0.0, 1.6, 6.0], 179, 3, 0.5, 60),
     (3.6, [0.05, 1.6, 5.8], 178, -2, 0, 54),
-    (6.1, [0.0, 1.62, 5.5], 178, -4, -0.5, 48),
-    (6.8, [0.05, 1.6, 5.6], 179, -7, 1.5, 44),
-    (8.2, [0.1, 1.58, 5.7], 177, -3, 1, 52),
+    (5.9, [0.0, 1.62, 5.5], 178, -5, -0.5, 48),
+    (6.6, [0.0, 1.6, 5.5], 179, -9, 1.0, 40),        # zoom sec sur le singe qui se frappe la poitrine
+    (7.2, [0.02, 1.6, 5.5], 179, -9, 0.5, 38),
+    (7.45, [0.05, 1.58, 5.55], 179, -3, -1.0, 44),   # on suit son saut
+    (7.7, [0.1, 1.55, 5.75], 177, 2, 3.0, 50),       # le caméraman sursaute
+    (7.95, [0.06, 1.57, 5.7], 178, 0, -1.5, 52),
+    (8.3, [0.05, 1.58, 5.7], 178, 1, 0.5, 56),
     (10.2, [0.0, 1.6, 5.8], 162, 3, 0, 62),
     (12.0, [0.0, 1.6, 6.0], 168, 2, 0, 64),
-    (12.8, [0.0, 1.54, 6.9], 172, 1, -1.5, 66),
+    (12.4, [0.0, 1.6, 6.05], 169, 2, 0.5, 64),       # il recule : un pas, puis un autre
+    (12.6, [0.02, 1.52, 6.4], 170, 3, -1.5, 65),
+    (12.8, [0.0, 1.56, 6.9], 172, 1, -1.5, 66),
+    (13.3, [0.03, 1.49, 7.35], 174, 1, 1.0, 67),
     (13.8, [0.05, 1.5, 7.8], 176, 0, 1.5, 68),
 ]]
 
@@ -578,9 +650,19 @@ sounds = [{'t': t, 'id': 'takuma-backrooms:tournage.' + v, 'vol': 1.0, 'pitch': 
 sounds += [
     {'t': 0.0, 'id': 'minecraft:ui.button.click', 'vol': 0.6, 'pitch': 0.5},
     {'t': T(2.2), 'id': 'minecraft:block.wooden_trapdoor.close', 'vol': 1.0, 'pitch': 1.6},   # le clap
-    {'t': T(6.3), 'id': 'minecraft:entity.ravager.roar', 'vol': 0.7, 'pitch': 1.4},
-    {'t': T(6.5), 'id': 'minecraft:entity.player.hurt', 'vol': 0.5, 'pitch': 1.3},
+    {'t': 0.0, 'id': 'takuma-backrooms:tournage.ambiance_soir', 'vol': 0.55, 'pitch': 1.0},
+    {'t': T(6.2), 'id': 'minecraft:entity.ravager.roar', 'vol': 0.7, 'pitch': 1.4},
+    {'t': T(6.6), 'id': 'minecraft:entity.ravager.ambient', 'vol': 0.5, 'pitch': 1.6},
+    {'t': T(7.25), 'id': 'minecraft:entity.player.attack.sweep', 'vol': 0.5, 'pitch': 0.7},
+    {'t': T(7.65), 'id': 'minecraft:entity.player.big_fall', 'vol': 0.8, 'pitch': 1.0},
+    {'t': T(7.7), 'id': 'minecraft:entity.ravager.roar', 'vol': 0.8, 'pitch': 1.2},
+    {'t': T(7.72), 'id': 'minecraft:entity.player.hurt', 'vol': 0.6, 'pitch': 1.2},
+    {'t': T(7.8), 'id': 'minecraft:entity.player.small_fall', 'vol': 0.7, 'pitch': 0.9},
     {'t': T(8.0) + 0.3, 'id': 'minecraft:block.wooden_trapdoor.close', 'vol': 0.6, 'pitch': 1.8},
+    {'t': T(8.0) + 1.0, 'id': 'takuma-backrooms:tournage.applaudissements', 'vol': 0.7, 'pitch': 1.0},
+    {'t': T(12.55), 'id': 'minecraft:block.stone.step', 'vol': 0.6, 'pitch': 0.9},
+    {'t': T(13.25), 'id': 'minecraft:block.stone.step', 'vol': 0.6, 'pitch': 0.85},
+    {'t': T(13.75), 'id': 'minecraft:block.stone.step', 'vol': 0.6, 'pitch': 0.9},
     {'t': F, 'id': 'spb-revamped:glitch', 'vol': 1.0, 'pitch': 1.0},
     {'t': F + 0.25, 'id': 'minecraft:entity.player.big_fall', 'vol': 0.5, 'pitch': 1.4},
     {'t': F + 0.4, 'id': 'takuma-backrooms:tournage.chute_vent', 'vol': 1.0, 'pitch': 1.0},
@@ -650,6 +732,7 @@ data = {
     'spawn': {'pos': [0.5, 0, 16.5], 'yaw': 180},
     'wall': WALL,
     'clear': CLEAR,
+    'props': props,
     'boxes': boxes,
     'signs': signs,
     'figurants': figurants,
@@ -666,158 +749,14 @@ data = {
 }
 
 
-# ---------------------------------------------------------------- les skins (64x64, format joueur)
-PARTS = {  # coin haut-gauche de chaque face, (largeur, hauteur) des faces avant
-    'head': {'front': (8, 8), 'right': (0, 8), 'left': (16, 8), 'back': (24, 8), 'top': (8, 0), 'bottom': (16, 0), 'w': 8, 'h': 8, 'd': 8},
-    'hat': {'front': (40, 8), 'right': (32, 8), 'left': (48, 8), 'back': (56, 8), 'top': (40, 0), 'bottom': (48, 0), 'w': 8, 'h': 8, 'd': 8},
-    'body': {'front': (20, 20), 'right': (16, 20), 'left': (28, 20), 'back': (32, 20), 'top': (20, 16), 'bottom': (28, 16), 'w': 8, 'h': 12, 'd': 4},
-    'rarm': {'front': (44, 20), 'right': (40, 20), 'left': (48, 20), 'back': (52, 20), 'top': (44, 16), 'bottom': (48, 16), 'w': 4, 'h': 12, 'd': 4},
-    'larm': {'front': (36, 52), 'right': (32, 52), 'left': (40, 52), 'back': (44, 52), 'top': (36, 48), 'bottom': (40, 48), 'w': 4, 'h': 12, 'd': 4},
-    'rleg': {'front': (4, 20), 'right': (0, 20), 'left': (8, 20), 'back': (12, 20), 'top': (4, 16), 'bottom': (8, 16), 'w': 4, 'h': 12, 'd': 4},
-    'lleg': {'front': (20, 52), 'right': (16, 52), 'left': (24, 52), 'back': (28, 52), 'top': (20, 48), 'bottom': (24, 48), 'w': 4, 'h': 12, 'd': 4},
-}
-
-
-class Skin:
-    def __init__(self, seed):
-        self.im = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
-        self.px = self.im.load()
-        self.rng = random.Random(seed)
-
-    def noisy(self, c, k=10):
-        d = self.rng.randint(-k, k)
-        return tuple(max(0, min(255, v + d)) for v in c[:3]) + (255,)
-
-    def face_box(self, part, face):
-        p = PARTS[part]
-        x, y = p[face]
-        if face in ('front', 'back'):
-            return x, y, p['w'], p['h']
-        if face in ('right', 'left'):
-            return x, y, p['d'], p['h']
-        return x, y, p['w'], p['d']
-
-    def fill(self, part, color, rows=None, faces=('front', 'right', 'left', 'back', 'top', 'bottom'), k=8):
-        """Peint une partie ; rows=(début, fin) limite aux lignes de la hauteur (pour les faces de côté)."""
-        for f in faces:
-            x, y, w, h = self.face_box(part, f)
-            for j in range(h):
-                if rows and f not in ('top', 'bottom') and not (rows[0] <= j < rows[1]):
-                    continue
-                if rows and f in ('top', 'bottom') and ((f == 'top' and rows[0] > 0) or (f == 'bottom' and rows[1] < PARTS[part]['h'])):
-                    continue
-                for i in range(w):
-                    self.px[x + i, y + j] = self.noisy(color, k)
-
-    def dot(self, part, face, i, j, color):
-        x, y, w, h = self.face_box(part, face)
-        self.px[x + i, y + j] = color + (255,) if len(color) == 3 else color
-
-    def save(self, name):
-        out = os.path.join(RES, 'textures', 'entity', 'figurant')
-        os.makedirs(out, exist_ok=True)
-        self.im.save(os.path.join(out, name + '.png'))
-
-
-def human(s, skin, hair, shirt, pants, shoes, eyes=(40, 30, 20)):
-    s.fill('head', skin, k=5)
-    s.fill('head', hair, rows=(0, 2))
-    s.fill('head', hair, faces=('top',))
-    for f in ('back', 'right', 'left'):
-        s.fill('head', hair, rows=(0, 5), faces=(f,))
-    for i in (2, 5):
-        s.dot('head', 'front', i, 4, (240, 240, 240))
-        s.dot('head', 'front', i + (1 if i == 2 else -1), 4, eyes)
-    for i in range(3, 5):
-        s.dot('head', 'front', i, 6, (150, 90, 80))
-    s.fill('body', shirt)
-    for a in ('rarm', 'larm'):
-        s.fill(a, shirt, rows=(0, 5))
-        s.fill(a, skin, rows=(5, 12), k=5)
-    for l in ('rleg', 'lleg'):
-        s.fill(l, pants)
-        s.fill(l, shoes, rows=(10, 12))
-
-
-def skins():
-    # Le réalisateur : casquette rouge à l'envers, veste en jean, t-shirt blanc.
-    s = Skin('realisateur')
-    human(s, (226, 178, 140), (72, 46, 30), (60, 92, 150), (176, 156, 110), (230, 230, 230))
-    s.fill('body', (236, 236, 232), faces=('front',), k=4)
-    for j in range(12):
-        for i in (0, 1, 6, 7):
-            s.dot('body', 'front', i, j, s.noisy((60, 92, 150)))
-    s.fill('hat', (180, 34, 30), rows=(0, 2), faces=('front', 'right', 'left', 'back'))
-    s.fill('hat', (180, 34, 30), faces=('top',))
-    for i in range(2, 6):
-        s.dot('hat', 'back', i, 2, (180, 34, 30))
-    for i in range(1, 7):
-        s.dot('head', 'front', i, 6, (110, 80, 60)) if i in (1, 6) else None
-    s.save('realisateur')
-
-    # L'assistant (le clap) : bonnet gris, casque autour du cou, t-shirt noir, jean.
-    s = Skin('assistant')
-    human(s, (196, 140, 100), (40, 30, 24), (34, 34, 38), (52, 70, 110), (60, 50, 40))
-    s.fill('hat', (120, 120, 124), rows=(0, 3), faces=('front', 'right', 'left', 'back'))
-    s.fill('hat', (120, 120, 124), faces=('top',))
-    for f in ('front', 'right', 'left', 'back'):
-        for i in range(8 if f in ('front', 'back') else 4):
-            s.dot('body', f, i, 0, (20, 20, 22))
-    s.dot('body', 'front', 1, 1, (200, 40, 40)); s.dot('body', 'front', 6, 1, (200, 40, 40))
-    s.save('assistant')
-
-    # Le perchiste : casque sur les oreilles, sweat kaki.
-    s = Skin('perchiste')
-    human(s, (232, 190, 160), (150, 110, 60), (96, 104, 60), (70, 66, 58), (40, 40, 40))
-    for j in range(2, 6):
-        s.dot('head', 'right', 1, j, (24, 24, 26)); s.dot('head', 'right', 2, j, (24, 24, 26))
-        s.dot('head', 'left', 1, j, (24, 24, 26)); s.dot('head', 'left', 2, j, (24, 24, 26))
-    s.fill('hat', (24, 24, 26), rows=(0, 1), faces=('right', 'left', 'top'))
-    s.save('perchiste')
-
-    # L'acteur : chapeau mou (fedora), imperméable beige.
-    s = Skin('acteur')
-    human(s, (220, 170, 130), (30, 24, 20), (196, 170, 120), (54, 50, 48), (40, 30, 24))
-    s.fill('hat', (92, 66, 44), rows=(0, 3), faces=('front', 'right', 'left', 'back'))
-    s.fill('hat', (92, 66, 44), faces=('top',))
-    for f in ('front', 'right', 'left', 'back'):
-        w = 8
-        for i in range(w):
-            s.dot('hat', f, i, 2, (40, 28, 20))
-    for j in range(12):
-        s.dot('body', 'front', 3, j, (150, 128, 88)); s.dot('body', 'front', 4, j, (150, 128, 88))
-    for a in ('rarm', 'larm'):
-        s.fill(a, (196, 170, 120), rows=(0, 10))
-    s.save('acteur')
-
-    # Le singe : costume de fourrure sombre, masque de gorille (visage gris, gros sourcils).
-    s = Skin('singe')
-    fur, face, dark = (36, 30, 28), (110, 104, 100), (16, 14, 14)
-    for p in ('head', 'body', 'rarm', 'larm', 'rleg', 'lleg'):
-        s.fill(p, fur, k=10)
-    for j in range(2, 8):
-        for i in range(1, 7):
-            s.dot('head', 'front', i, j, s.noisy(face, 6))
-    for i in range(0, 8):
-        s.dot('head', 'front', i, 2, dark)
-    s.dot('head', 'front', 2, 3, (230, 220, 200)); s.dot('head', 'front', 5, 3, (230, 220, 200))
-    s.dot('head', 'front', 3, 5, dark); s.dot('head', 'front', 4, 5, dark)
-    for i in range(2, 6):
-        s.dot('head', 'front', i, 7, (60, 20, 20))
-    for j in range(4, 10):
-        for i in range(1, 7):
-            s.dot('body', 'front', i, j, s.noisy((70, 66, 64), 6))
-    for a in ('rarm', 'larm'):
-        s.fill(a, face, rows=(10, 12), k=5)
-    s.save('singe')
-
-
 if __name__ == '__main__':
     out = os.path.join(RES, 'tournage')
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, 'plateau.json'), 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
-    skins()
+    import gen_skins
+    for make in gen_skins.ALL.values():
+        make()
     vol = sum((b[3] - b[0] + 1) * (b[4] - b[1] + 1) * (b[5] - b[2] + 1) for b in boxes)
     print('plateau :', len(boxes), 'pavés (%d blocs),' % vol, len(figurants), 'figurants, caméra', len(camera), 'clés')
     print('chute à %.2f s, %d sols traversés, neige à %.2f s, arrivée à %.2f s, fin à %.2f s' % (

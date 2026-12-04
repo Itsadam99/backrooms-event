@@ -53,6 +53,7 @@ public class TakumaBackroomsClient implements ClientModInitializer {
             client.execute(() -> fr.takuma.backrooms.client.fx.ToolFx.key(color));
         });
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(fr.takuma.backrooms.entity.ModEntities.FIGURANT, fr.takuma.backrooms.client.tournage.FigurantRenderer::new);
+        fr.takuma.backrooms.client.tournage.DecoRenderer.init();
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(fr.takuma.backrooms.net.Net.INTRO, (client, handler, buf, sender) -> {
             boolean test = buf.readBoolean();
             client.execute(() -> fr.takuma.backrooms.client.tournage.Tournage.start(test));

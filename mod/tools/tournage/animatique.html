@@ -8,6 +8,8 @@
   #t { width: 640px; }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="figurant.js"></script>
+<script src="../deco/mcmodel.js"></script>
 </head><body>
 <div id="wrap"><canvas id="gl" width="960" height="540"></canvas><canvas id="ov" width="960" height="540"></canvas></div>
 <div id="ui"><button id="play">Lecture</button><input id="t" type="range" min="0" max="32" step="0.02" value="0"><span id="tv">0.00 s</span></div>
@@ -129,55 +131,58 @@ function addBox(sc, b) {
   cuboid(sc, block, x0, y0, z0, x1, y1, z1);
 }
 
-// ------------------------------------------------------------------ les figurants (membres colorés d'après leur skin)
+// ------------------------------------------------------------------ les figurants (skins et poses du jeu : figurant.js)
 const figs = {};
-function limb(w, h, d, color) {
-  const g = new THREE.BoxGeometry(w / 16, h / 16, d / 16); g.translate(0, -h / 32, 0);
-  return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color }));
-}
-function skinColors(img) {
-  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
-  const x = c.getContext('2d'); x.drawImage(img, 0, 0);
-  const avg = (sx, sy, w, h) => { const d = x.getImageData(sx, sy, w, h).data; let r = 0, g = 0, b = 0, n = 0;
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
-    return n ? (r / n << 16) | (g / n << 8) | (b / n) : 0x888888; };
-  return { head: avg(8, 8, 8, 8), body: avg(20, 20, 8, 12), arm: avg(44, 20, 4, 12), leg: avg(4, 20, 4, 12) };
-}
-function makeFig(f, col) {
-  const root = new THREE.Group();
-  const body = limb(8, 12, 4, col.body); body.position.y = 24 / 16;
-  const head = limb(8, 8, 8, col.head); head.geometry.translate(0, 8 / 16, 0); head.position.y = 24 / 16;
-  const ra = limb(4, 12, 4, col.arm), la = limb(4, 12, 4, col.arm);
-  ra.position.set(-6 / 16, 22 / 16, 0); la.position.set(6 / 16, 22 / 16, 0);
-  const rl = limb(4, 12, 4, col.leg), ll = limb(4, 12, 4, col.leg);
-  rl.position.set(-2 / 16, 12 / 16, 0); ll.position.set(2 / 16, 12 / 16, 0);
-  root.add(body, head, ra, la, rl, ll);
+const SKINS = '../../src/main/resources/assets/takuma-backrooms/textures/entity/figurant/';
+function makeFig(f, tex) {
+  const P = makePlayer(THREE, tex);
   if (f.item) { const it = new THREE.Mesh(new THREE.BoxGeometry(0.06, f.item.includes('perche') ? 0.06 : 0.3, f.item.includes('perche') ? 2.6 : 0.36),
     new THREE.MeshLambertMaterial({ color: 0x151515 }));
-    it.position.set(0, -12 / 16, f.item.includes('perche') ? -1.2 : -0.15); ra.add(it); }
-  scene.add(root);
-  return { root, head, ra, la, rl, ll, f };
+    it.position.set(-1 / 16, -10 / 16, f.item.includes('perche') ? 1.2 : 0.15); P.p.rarm.add(it); }
+  scene.add(P.root);
+  return { P, f };
 }
-function pose(o, s, t) { // angles des membres, comme le FigurantRenderer du mod
-  const { ra, la, rl, ll, head, root } = o;
-  [ra, la, rl, ll, head].forEach(m => m.rotation.set(0, 0, 0));
-  let lower = 0;
-  const swing = Math.sin(t * 9) * 0.7;
-  switch (s.pose) {
-    case 'walk': ra.rotation.x = swing; la.rotation.x = -swing; rl.rotation.x = -swing; ll.rotation.x = swing; break;
-    case 'crouch': lower = 0.35; rl.rotation.x = -0.9; ll.rotation.x = -0.9; ra.rotation.x = -0.5; la.rotation.x = -0.5; break;
-    case 'sit': lower = 0.55; rl.rotation.x = -1.45; ll.rotation.x = -1.45; break;
-    case 'arms_up': ra.rotation.x = -2.8; la.rotation.x = -2.8; ra.rotation.z = -0.3; la.rotation.z = 0.3; break;
-    case 'recoil': ra.rotation.x = -1.8; la.rotation.x = -1.6; head.rotation.x = -0.3; break;
-    case 'clap_ready': ra.rotation.x = -1.4; la.rotation.x = -1.2; break;
-    case 'clap': ra.rotation.x = -0.9; la.rotation.x = -1.2; break;
-    case 'talk': ra.rotation.x = -0.6 + Math.sin(t * 6) * 0.25; break;
-    case 'wave': ra.rotation.x = -1.6 + Math.sin(t * 7) * 0.5; ra.rotation.z = -0.4; break;
-    case 'reach': ra.rotation.x = -1.5; la.rotation.x = -1.5; break;
-    case 'boom': ra.rotation.x = -2.6; la.rotation.x = -2.6; break;
+// La pose à l'instant t sur une suite de clés : pose d'avant, pose actuelle, depuis quand (pour le fondu).
+function poseAt(keys, t) {
+  let i = 0; while (i + 1 < keys.length && keys[i + 1].t <= t) i++;
+  let j = i; while (j > 0 && keys[j - 1].pose === keys[i].pose) j--;
+  return { cur: keys[i].pose, prev: j > 0 ? keys[j - 1].pose : keys[i].pose, since: j > 0 ? t - keys[j].t : 99, look: keys[i].look };
+}
+function lookTarget(look, camPos) {
+  if (!look) return null;
+  if (look === 'cam') return camPos;
+  if (Array.isArray(look)) return new THREE.Vector3(look[0], look[1], look[2]);
+  const o = figs[look]; return o ? new THREE.Vector3(o.P.root.position.x, o.P.root.position.y + 1.5, o.P.root.position.z) : null;
+}
+function placeFig(o, keys, t, camPos) {
+  const s = sample(keys, t), ps = poseAt(keys, t);
+  o.P.root.position.set(s.pos[0], s.pos[1], s.pos[2]);
+  o.P.root.rotation.y = -s.yaw * D; // le lacet de Minecraft (0 = sud = +z) ; le modèle regarde +z
+  let ly = 0, lp = 0;
+  const tg = lookTarget(ps.look, camPos);
+  if (tg) {
+    const dx = tg.x - s.pos[0], dz = tg.z - s.pos[2], dy = tg.y - (s.pos[1] + 1.55);
+    const c = Math.cos(-o.P.root.rotation.y), sn = Math.sin(-o.P.root.rotation.y);
+    const lx = dx * c - dz * sn, lz = dx * sn + dz * c; // dans le repère du figurant
+    ly = Math.max(-1.22, Math.min(1.22, Math.atan2(lx, lz)));
+    lp = Math.max(-0.7, Math.min(0.7, -Math.atan2(dy, Math.hypot(dx, dz))));
   }
-  root.position.set(s.pos[0], s.pos[1] - lower, s.pos[2]);
-  root.rotation.y = -s.yaw * D + Math.PI; // Minecraft : lacet 0 = sud
+  posePlayer(o.P, ps.prev, ps.cur, ps.since, t, -ly, lp);
+}
+
+// ------------------------------------------------------------------ le décor en 3D (tools/deco)
+async function addProps(list) {
+  const R = '../../src/main/resources/assets/takuma-backrooms/';
+  for (const d of list || []) {
+    const model = await fetch(R + 'models/deco/' + d.model + '.json').then(r => r.json());
+    const tex = texture('../../../src/main/resources/assets/takuma-backrooms/textures/block/deco/' + d.model + '.png');
+    const m = mcModel(THREE, model, tex, { bright: d.bright });
+    m.scale.setScalar(d.scale);
+    const g = new THREE.Group(); g.add(m);
+    g.position.set(d.pos[0], d.pos[1], d.pos[2]);
+    g.rotation.y = (180 - d.yaw) * D;
+    scene.add(g);
+  }
 }
 
 // ------------------------------------------------------------------ un bout de Level 0 pour l'arrivée (moquette, papier peint, néons)
@@ -215,7 +220,7 @@ function frame(t) {
     sc = level0;
   } else {
     place(sample(data.camera, t), sh, 0, 0, 0, 0);
-    for (const id in figs) pose(figs[id], sample(figs[id].f.track, t), t);
+    for (const id in figs) placeFig(figs[id], figs[id].f.track, t, cam.position.clone());
   }
   renderer.setViewport(120, 0, 720, 540); renderer.setScissor(120, 0, 720, 540); renderer.setScissorTest(true);
   cam.aspect = 4 / 3; cam.updateProjectionMatrix();
@@ -223,7 +228,7 @@ function frame(t) {
   overlay(t, landing);
 }
 function view(x, y, z, yaw, pitch, fov) { // le décor, vu d'où l'on veut (sans figurants qui bougent)
-  for (const id in figs) pose(figs[id], figs[id].f.idle, 0);
+  for (const id in figs) { const f = figs[id].f; placeFig(figs[id], f.loop && f.loop.length ? f.loop : [Object.assign({ t: 0 }, f.idle)], 0, new THREE.Vector3(x, y, z)); }
   place({ pos: [x, y, z], yaw, pitch, roll: 0, fov }, { x: 0, y: 0, yaw: 0, pitch: 0 }, 0, 0, 0, 0);
   renderer.setScissorTest(false); renderer.setViewport(0, 0, 960, 540); cam.aspect = 960 / 540; cam.updateProjectionMatrix();
   renderer.render(scene, cam); ov.clearRect(0, 0, 960, 540);
@@ -271,9 +276,10 @@ Promise.all([
   d.boxes.forEach(b => addBox(scene, b));
   buildLevel0();
   for (const f of d.figurants) {
-    const img = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = '../../src/main/resources/assets/takuma-backrooms/textures/entity/figurant/' + f.skin + '.png'; });
-    figs[f.id] = makeFig(f, skinColors(img));
+    const tex = loader.load(SKINS + f.skin + '.png'); tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
+    figs[f.id] = makeFig(f, tex);
   }
+  await addProps(d.props);
   const total = d.landing.start + d.landing.length;
   const slider = document.getElementById('t'); slider.max = total;
   slider.oninput = () => frame(+slider.value);

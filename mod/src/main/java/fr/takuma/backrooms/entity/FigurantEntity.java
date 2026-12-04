@@ -18,6 +18,14 @@ import java.util.List;
 public class FigurantEntity extends LivingEntity {
     public String skin = "assistant";
     public String pose = "stand";
+    /** La pose d'avant et le moment du changement : le rendu passe de l'une à l'autre en fondu. */
+    public String prevPose = "stand";
+    public long poseSince;
+    /** Ce que le figurant regarde (sa tête tourne vers ce point), et l'état lissé de sa tête (degrés). */
+    public boolean looking;
+    public double lookX, lookY, lookZ;
+    public float headYawRel, headPitchRel;
+    public long lastFrame;
     /** Ne pas dessiner (la caméra de la cinématique). */
     public boolean hidden;
     private ItemStack mainHand = ItemStack.EMPTY;
@@ -26,6 +34,26 @@ public class FigurantEntity extends LivingEntity {
         super(type, world);
         setNoGravity(true);
         noClip = true;
+    }
+
+    /** Change de pose (le rendu fait le fondu). */
+    public void setPose(String p) {
+        if (p == null || p.equals(pose)) return;
+        prevPose = pose;
+        pose = p;
+        poseSince = System.nanoTime();
+    }
+
+    /** Regarde ce point (coordonnées du monde), ou plus rien. */
+    public void lookAt(double x, double y, double z) {
+        looking = true;
+        lookX = x;
+        lookY = y;
+        lookZ = z;
+    }
+
+    public void lookAway() {
+        looking = false;
     }
 
     public void hold(ItemStack stack) {
