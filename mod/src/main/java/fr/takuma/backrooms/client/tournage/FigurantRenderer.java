@@ -73,6 +73,22 @@ public class FigurantRenderer extends LivingEntityRenderer<FigurantEntity, Figur
     static final int HP = 0, HY = 1, HR = 2, BP = 3, BY = 4, RAP = 5, RAY = 6, RAR = 7, LAP = 8, LAY = 9, LAR = 10,
             RLP = 11, RLY = 12, RLR = 13, LLP = 14, LLY = 15, LLR = 16, CROUCH = 17, N = 18;
 
+    /** Poses où les bras sont libres de balancer en marchant (les autres gardent leur geste : clap, perche, signe...). */
+    static boolean free(String pose) {
+        return switch (pose) {
+            case "stand", "walk", "hands_hips", "laugh" -> true;
+            default -> false;
+        };
+    }
+
+    /** Poses où l'on ne marche pas (assis, par terre, en l'air, accroupi) : pas de pas superposés. */
+    static boolean grounded(String pose) {
+        return switch (pose) {
+            case "sit", "sit_monitor", "sit_ground", "laugh_ground", "jump", "crouch" -> false;
+            default -> true;
+        };
+    }
+
     /** La pose à l'instant t (secondes). */
     static void pose(String pose, float t, float[] v) {
         java.util.Arrays.fill(v, 0);
@@ -83,15 +99,7 @@ public class FigurantRenderer extends LivingEntityRenderer<FigurantEntity, Figur
         v[LAP] = -0.04f * MathHelper.sin(t * 0.9f);
         v[HP] = 0.02f * breathe;
         switch (pose) {
-            case "walk" -> {
-                float ph = t * 9.5f;
-                v[RAP] = 0.6f * MathHelper.cos(ph + MathHelper.PI);
-                v[LAP] = 0.6f * MathHelper.cos(ph);
-                v[RLP] = 0.8f * MathHelper.cos(ph);
-                v[LLP] = 0.8f * MathHelper.cos(ph + MathHelper.PI);
-                v[HP] = 0.04f * MathHelper.sin(2 * ph);
-                v[BY] = 0.05f * MathHelper.cos(ph);
-            }
+            case "walk" -> v[HP] = 0.03f;
             case "crouch" -> {
                 v[CROUCH] = 1;
                 v[RAP] = -0.45f + 0.05f * breathe;
@@ -200,9 +208,6 @@ public class FigurantRenderer extends LivingEntityRenderer<FigurantEntity, Figur
             case "carry" -> {
                 v[RAP] = -0.95f; v[RAY] = -0.25f;
                 v[LAP] = -0.95f; v[LAY] = 0.25f;
-                float ph = t * 8f;
-                v[RLP] = 0.6f * MathHelper.cos(ph);
-                v[LLP] = 0.6f * MathHelper.cos(ph + MathHelper.PI);
             }
             case "hands_hips" -> {
                 v[RAR] = 0.65f; v[LAR] = -0.65f;
@@ -244,6 +249,21 @@ public class FigurantRenderer extends LivingEntityRenderer<FigurantEntity, Figur
             pose(e.prevPose, t, a);
             pose(e.pose, t, b);
             for (int i = 0; i < N; i++) a[i] = MathHelper.lerp(w, a[i], b[i]);
+            // La marche : les pas suivent la distance parcourue, leur ampleur suit la vitesse. Ainsi un figurant qui
+            // se déplace marche toujours (même en parlant ou en faisant signe), et ne glisse jamais.
+            float m = grounded(e.pose) ? MathHelper.clamp(e.speed / 1.1f, 0, 1) : 0;
+            if ("walk".equals(e.pose) || "carry".equals(e.pose)) m = Math.max(m, 0.15f * MathHelper.clamp(e.speed * 4, 0, 1));
+            if (m > 0.01f) {
+                float ph = (float) (e.walkDist * 2.7);
+                float leg = 0.8f * m * MathHelper.cos(ph), arm = 0.55f * m * MathHelper.cos(ph);
+                a[RLP] = MathHelper.lerp(m, a[RLP], leg);
+                a[LLP] = MathHelper.lerp(m, a[LLP], -leg);
+                if (free(e.pose)) {
+                    a[RAP] = MathHelper.lerp(m, a[RAP], -arm);
+                    a[LAP] = MathHelper.lerp(m, a[LAP], arm);
+                }
+                a[HP] += 0.03f * m * MathHelper.sin(2 * ph);
+            }
 
             // Le regard : la tête se tourne vers la cible, sans dépasser ce qu'un cou permet, et sans à-coups.
             long now = System.nanoTime();

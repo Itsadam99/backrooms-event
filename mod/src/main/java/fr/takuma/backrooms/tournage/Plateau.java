@@ -55,6 +55,8 @@ public final class Plateau {
     public final List<Figurant> figurants = new ArrayList<>();
     public final List<Key> camera;
     public final List<Line> subtitles = new ArrayList<>();
+    /** Les répliques de l'arrivée au Level 0 (temps comptés depuis le début de l'arrivée). */
+    public final List<Line> landingLines = new ArrayList<>();
     public final List<Sound> sounds;
     public final List<Effect> effects;
     public final double teleportAt;
@@ -118,6 +120,13 @@ public final class Plateau {
         return r;
     }
 
+    private static void lines(JsonArray a, List<Line> out) {
+        for (JsonElement e : a) {
+            JsonObject o = e.getAsJsonObject();
+            out.add(new Line(o.get("t").getAsDouble(), o.get("end").getAsDouble(), o.get("who").getAsString(), o.get("text").getAsString()));
+        }
+    }
+
     private static List<Sound> sounds(JsonArray a) {
         List<Sound> r = new ArrayList<>();
         for (JsonElement e : a) {
@@ -162,10 +171,7 @@ public final class Plateau {
                     o.has("loop") ? keys(o.getAsJsonArray("loop")) : List.of(), o.has("period") ? o.get("period").getAsDouble() : 0));
         }
         camera = keys(j.getAsJsonArray("camera"));
-        for (JsonElement e : j.getAsJsonArray("subtitles")) {
-            JsonObject o = e.getAsJsonObject();
-            subtitles.add(new Line(o.get("t").getAsDouble(), o.get("end").getAsDouble(), o.get("who").getAsString(), o.get("text").getAsString()));
-        }
+        lines(j.getAsJsonArray("subtitles"), subtitles);
         sounds = sounds(j.getAsJsonArray("sounds"));
         effects = effects(j.getAsJsonArray("effects"));
         teleportAt = j.get("teleport_at").getAsDouble();
@@ -175,6 +181,7 @@ public final class Plateau {
         landingCamera = keys(l.getAsJsonArray("camera"));
         landingSounds = sounds(l.getAsJsonArray("sounds"));
         landingEffects = effects(l.getAsJsonArray("effects"));
+        if (l.has("subtitles")) lines(l.getAsJsonArray("subtitles"), landingLines);
         stamp = j.get("stamp").getAsString();
         recAt = j.has("rec_at") ? j.get("rec_at").getAsDouble() : 1.4;
         cutAt = j.has("cut_at") ? j.get("cut_at").getAsDouble() : teleportAt - 0.2;

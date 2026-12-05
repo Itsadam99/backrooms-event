@@ -110,7 +110,7 @@ def outside(x, z, margin=2):
 
 
 # ================================================================ les bâtiments du fond (silhouettes au crépuscule)
-BUILDINGS = [(-72, -40, -46, 6), (44, -58, 78, -14), (-30, -62, 10, -48)]
+BUILDINGS = [(-72, -40, -46, 6), (44, -58, 78, -14), (-30, -62, 10, -48), (-28, 30, -8, 41), (8, 30, 19, 41)]
 box(-72, 0, -40, -46, 9, 6, 'minecraft:light_gray_concrete')
 box(-72, 10, -40, -46, 10, 6, 'minecraft:gray_concrete')
 for z in range(-38, 6, 4):
@@ -233,42 +233,18 @@ for (x, z) in ((-20, -30), (-8, -34), (18, -28)):
 box(8, 14, -30, 8, 19, -30, 'minecraft:iron_bars')
 put(8, 20, -30, 'minecraft:lightning_rod')
 
-# Le nom du plateau, peint en grandes lettres sur la façade.
-FONT = {
-    'P': ['###', '#.#', '###', '#..', '#..'], 'L': ['#..', '#..', '#..', '#..', '###'],
-    'A': ['###', '#.#', '###', '#.#', '#.#'], 'T': ['###', '.#.', '.#.', '.#.', '.#.'],
-    'E': ['###', '#..', '##.', '#..', '###'], 'U': ['#.#', '#.#', '#.#', '#.#', '###'],
-    '4': ['#.#', '#.#', '###', '..#', '..#'], ' ': ['..', '..', '..', '..', '..'],
-}
-
-
-def paint(text, cx, top, z, block):
-    width = sum(len(FONT[c][0]) + 1 for c in text) - 1
-    x = cx - width // 2
-    for c in text:
-        rows = FONT[c]
-        for j, row in enumerate(rows):
-            for i, ch in enumerate(row):
-                if ch == '#':
-                    put(x + i, top - j, z, block)
-        x += len(rows[0]) + 1
-
-
-paint('PLATEAU 4', 0, 12, -22, 'minecraft:black_concrete')
+# Le nom du plateau : une enseigne éclairée au-dessus de la porte roulante (modèle 3D, posé plus bas avec le décor).
 
 # ================================================================ les projecteurs du tournage
 for (lx, lz) in ((-9, 0), (9, -1), (-10, -5)):  # projecteurs à lentille, braqués sur le conteneur
     ly = yaw_to(lx, lz, 0, -6.5)
     prop('projecteur', lx, 0, lz, ly)
     prop('projecteur_lentille', lx, 0, lz, ly, solid=False, bright=True)
-# Ballon éclairant au-dessus du plateau, à gauche.
-box(-15, 0, -3, -15, 8, -3, 'minecraft:iron_bars')
-box(-16, 9, -4, -14, 10, -2, 'minecraft:pearlescent_froglight')
-# Drapeau noir et réflecteur blanc autour de l'action.
-box(-5, 0, -2, -5, 0, -2, 'minecraft:iron_bars')
-box(-5, 1, -2, -5, 2, -2, 'minecraft:black_wool')
-box(7, 0, -3, 7, 0, -3, 'minecraft:iron_bars')
-box(7, 1, -3, 7, 2, -4, 'minecraft:white_concrete')
+prop('mat', -15, 0, -3, 180)                               # le ballon éclairant, en haut de son mât
+prop('ballon_eclairage', -15, 7.75, -3, 180, solid=False, bright=True)
+prop('drapeau_noir', -7.0, 0, -3.0, yaw_to(-7.0, -3.0, 0, -4))
+prop('reflecteur', 7.8, 0, -4.2, yaw_to(7.8, -4.2, 1, -3))
+prop('enseigne_plateau', 0, 8.6, -20.75, 0, solid=False, bright=True)
 for p in [(-6, 2, -2), (6, 2, -2), (0, 4, -4), (0, 2, 3), (0, 2, 8), (0, 2, 16), (-10, 2, 12), (10, 2, 12), (-1, 5, -7), (4, 2, 6),
           (6, 2, 10), (-12, 2, 11), (20, 2, 16), (-20, 2, 18), (0, 2, 21), (-20, 2, -10), (20, 2, -8)]:
     put(p[0], p[1], p[2], LIGHT)
@@ -285,17 +261,16 @@ prop('caisse_son', 16.3, 0, 3.4, 10)
 prop('plot', -2.6, 0, 23.6, 0, solid=False)
 prop('plot', 2.6, 0, 23.6, 0, solid=False)
 prop('plot', -3.2, 0, 9.4, 0, solid=False)
-box(-12, 0, 5, -11, 0, 6, 'minecraft:iron_block')  # le groupe électrogène et ses câbles
-put(-12, 1, 5, 'minecraft:hopper')
+prop('groupe_electrogene', -12.6, 0, 5.4, 90)              # le groupe électrogène et ses câbles
 box(-10, 0, 5, -9, 0, 5, 'minecraft:black_carpet')
 box(-9, 0, 1, -9, 0, 4, 'minecraft:black_carpet')
 box(-8, 0, 1, 9, 0, 1, 'minecraft:black_carpet')
 box(9, 0, 1, 9, 0, 0, 'minecraft:black_carpet')
 
 # ================================================================ le coin du réalisateur : tente et écrans
-for (x, z) in ((3, 7), (9, 7), (3, 12), (9, 12)):
+for (x, z) in ((2, 7), (9, 7), (2, 12), (9, 12)):
     box(x, 0, z, x, 2, z, 'minecraft:iron_bars')
-box(3, 3, 7, 9, 3, 12, 'minecraft:white_wool')
+box(2, 3, 7, 9, 3, 12, 'minecraft:white_wool')
 prop('fauteuil_realisateur', 5.5, 0, 8.6, 180, solid=False)   # le réalisateur s'y assoit
 prop('fauteuil_plateau', 7.6, 0, 8.6, 185)
 prop('chariot_ecrans', 6.6, 0, 6.9, 180)                      # ses écrans, tournés vers lui
@@ -339,7 +314,6 @@ for z in (18, 23):
     box(-9, 4, z, 9, 4, z, 'minecraft:chain[axis=x]')
     for x in range(-8, 9, 3):
         put(x, 3, z, 'minecraft:lantern[hanging=true]')
-sign(0, 0, 11, 8, 'SILENCE', 'ON TOURNE', '', 'Restez derrière')
 
 # ================================================================ le grillage autour du parking
 for x in range(-27, 28):
@@ -362,9 +336,19 @@ sign(0, 0, 27, 0, 'PLATEAU 4', 'Accès réservé', "à l'équipe", 'du film')
 WALL = {'from': [-27, 3, -21], 'to': [27, 26, 25]}  # barrières invisibles au-dessus du grillage (posées par le jeu)
 
 # ================================================================ lampadaires dehors
-for x, z in ((-34, -8), (-34, 12), (34, -8), (34, 12), (-10, 32), (10, 32)):
+for x, z in ((-34, -8), (-34, 12), (34, -8), (34, 12), (-6, 30), (6, 30)):
     box(x, 0, z, x, 5, z, 'minecraft:polished_blackstone_wall')
     put(x, 6, z, 'minecraft:sea_lantern')
+
+# ================================================================ les petits magasins, de l'autre côté de la route
+box(-28, -1, 29, -8, -1, 31, 'minecraft:light_gray_concrete')   # le trottoir
+box(8, -1, 29, 19, -1, 31, 'minecraft:light_gray_concrete')
+prop('magasin_laverie', -23.0, 0, 35.5, 180)
+prop('magasin_tabac', -13.5, 0, 35.5, 180)
+prop('magasin_videoclub', 13.5, 0, 35.5, 180)
+for x in (-23, -13, 13):
+    put(x, 2, 30, LIGHT)
+    put(x + 3, 2, 30, LIGHT)
 
 # ================================================================ la chute : des étages des Backrooms, sous le plateau
 # On tombe à travers le sol, puis à travers les étages, un sol après l'autre, avant le vrai Level 0.
@@ -415,14 +399,22 @@ with open(os.path.join(HERE, 'voix.json'), encoding='utf-8') as f:
 
 # La scène a d'abord été réglée sur une base courte (temps « bruts ») ; T() la cale sur les voix :
 # chaque repère brut tombe au moment où commence la réplique correspondante.
-ANCRES = [(0.0, 0.0), (2.0, 4.4), (8.0, 10.4), (9.6, 12.55), (11.2, 14.5), (13.2, 17.5), (14.25, 19.4), (15.0, 20.15)]
+# Après « Coupez », les répliques s'enchaînent selon leur durée réelle : les repères suivent.
+COUPEZ = 10.4
+ENORME = COUPEZ + 1.1                                     # l'assistant, par-dessus la fin de « Coupez »
+PEUR = COUPEZ + VOIX['coupez'] + 0.15                     # l'acteur, encore par terre
+GENIAL = PEUR + VOIX['peur'] + 0.2
+RECULE = GENIAL + VOIX['genial'] + 0.25
+ENCORE = RECULE + VOIX['recule'] + 0.5
+ATTENDS = ENCORE + VOIX['encore'] + 0.2
+ANCHORS = [(0.0, 0.0), (2.0, 4.4), (8.0, COUPEZ), (9.6, GENIAL), (11.2, RECULE), (13.2, ENCORE), (14.25, ATTENDS), (15.0, ATTENDS + 0.75)]
 
 
 def T(t):
-    for (a0, b0), (a1, b1) in zip(ANCRES, ANCRES[1:]):
+    for (a0, b0), (a1, b1) in zip(ANCHORS, ANCHORS[1:]):
         if t <= a1:
             return round(b0 + (t - a0) * (b1 - b0) / (a1 - a0), 3)
-    a1, b1 = ANCRES[-1]
+    a1, b1 = ANCHORS[-1]
     return round(b1 + t - a1, 3)
 
 
@@ -460,40 +452,62 @@ def loop(*keys):
     return out
 
 
+WALK = 1.25  # vitesse de marche au lobby, blocs par seconde
+
+
+def life(start, *steps):
+    """Boucle de vie au lobby, sans glissade : on ne bouge qu'en marchant, à vitesse normale, face à sa route.
+    Étapes : ('stay', secondes, pose, regard, lacet) ou ('go', [x, y, z], regard). La boucle revient à son départ."""
+    t, pos, out = 0.0, list(start), []
+    for st in steps:
+        if st[0] == 'stay':
+            _, dur, pose, look, yaw = st
+            k = {'t': round(t, 2), 'pos': pos, 'yaw': yaw, 'pose': pose}
+            t += dur
+        else:
+            _, dest, look = st
+            k = {'t': round(t, 2), 'pos': pos, 'yaw': yaw_to(pos[0], pos[2], dest[0], dest[2]), 'pose': 'walk'}
+            t += max(0.6, math.hypot(dest[0] - pos[0], dest[2] - pos[2]) / WALK)
+            pos = list(dest)
+        if look is not None:
+            k['look'] = look
+        out.append(k)
+    assert math.dist(pos, start) < 1e-6, 'la boucle doit revenir à son départ'
+    out.append(dict(out[0], t=round(t, 2)))
+    return {'loop': out, 'period': round(t, 2)}
+
+
 MONITORS = [6.6, 1.0, 6.9]
 SET = [0.0, 1.4, -5.0]
 TOP = 2.6  # le dessus du conteneur du plan
 figurants = [
     {'id': 'assistant', 'skin': 'assistant', 'item': 'takuma-backrooms:clap',
      'idle': {'pos': [2.0, 0, 2.5], 'yaw': 30, 'pose': 'stand'},
-     'loop': loop((0, [2.0, 0, 2.5], 30, 'stand', 'realisateur'), (6, [2.0, 0, 2.5], 30, 'clap_ready', 'realisateur'),
-                  (7.5, [2.0, 0, 2.5], 30, 'stand', None), (10, [2.6, 0, 3.2], 60, 'walk', None), (12, [3.4, 0, 4.4], 20, 'stand', 'realisateur'),
-                  (18, [3.4, 0, 4.4], 20, 'cross_arms', None), (22, [2.6, 0, 3.2], 210, 'walk', None), (24, [2.0, 0, 2.5], 30, 'stand', None)),
-     'period': 24,
+     **life([2.0, 0, 2.5], ('stay', 6, 'stand', 'realisateur', 30), ('stay', 1.5, 'clap_ready', 'realisateur', 30),
+              ('go', [3.6, 0, 4.4], None), ('stay', 7, 'cross_arms', 'realisateur', 40), ('stay', 3, 'stand', SET, 160),
+              ('go', [2.0, 0, 2.5], None)),
      'track': track(
          (0.0, [0.6, 0, 2.6], 0, 'clap_ready', 'cam'),
          (2.2, [0.6, 0, 2.6], 0, 'clap', 'cam'),
-         (2.5, [0.6, 0, 2.6], 90, 'walk', None),
-         (3.8, [-6.0, 0, 1.8], 120, 'stand', 'acteur'),
-         (6.3, [-6.0, 0, 1.8], 140, 'stand', 'singe'),
-         (7.7, [-6.0, 0, 1.8], 140, 'recoil', 'singe'),
-         (8.3, [-6.0, 0, 1.8], 140, 'laugh', 'acteur'),
-         (10.2, [-6.0, 0, 1.8], 120, 'cross_arms', 'realisateur'),
+         (2.4, [0.6, 0, 2.6], 90, 'walk', None),
+         (4.4, [-3.4, 0, 2.0], 120, 'stand', 'acteur'),
+         (6.3, [-3.4, 0, 2.0], 150, 'stand', 'singe'),
+         (7.7, [-3.4, 0, 2.0], 150, 'recoil', 'singe'),
+         (8.3, [-3.4, 0, 2.0], 150, 'laugh', 'acteur'),
+         (10.2, [-3.4, 0, 2.0], 120, 'cross_arms', 'realisateur'),
      )},
     {'id': 'perchiste', 'skin': 'perchiste', 'item': 'takuma-backrooms:perche',
      'idle': {'pos': [-4.0, 0, -1.0], 'yaw': 200, 'pose': 'boom'},
-     'loop': loop((0, [-4.0, 0, -1.0], 200, 'boom', SET), (9, [-4.0, 0, -1.0], 170, 'boom', [0, 1.6, -3]), (18, [-4.0, 0, -1.0], 200, 'boom', SET)),
-     'period': 18,
+     **life([-4.0, 0, -1.0], ('stay', 9, 'boom', SET, 200), ('stay', 9, 'boom', [0, 1.6, -3], 170)),
      'track': track(
          (0.0, [-4.0, 0, -1.2], 160, 'boom', 'acteur'),
-         (7.7, [-4.0, 0, -1.0], 160, 'boom', 'singe'),
-         (8.4, [-4.0, 0, -1.0], 170, 'boom', 'acteur'),
+         (7.7, [-4.0, 0, -1.2], 160, 'boom', 'singe'),
+         (8.4, [-4.0, 0, -1.2], 170, 'boom', 'acteur'),
      )},
     {'id': 'acteur', 'skin': 'acteur', 'item': None,
      'idle': {'pos': [3.5, 0, -3.5], 'yaw': 0, 'pose': 'stand'},
-     'loop': loop((0, [3.2, 0, -3.4], 20, 'stand', None), (5, [3.2, 0, -3.4], 20, 'talk', 'maquilleuse'), (11, [3.2, 0, -3.4], 300, 'stand', SET),
-                  (16, [3.2, 0, -3.4], 20, 'hands_hips', None), (20, [3.2, 0, -3.4], 20, 'stand', None)),
-     'period': 20,
+     **life([3.2, 0, -3.4], ('stay', 5, 'stand', None, 20), ('stay', 6, 'talk', 'singe', 20), ('stay', 5, 'hands_hips', None, 20),
+              ('stay', 4, 'stand', SET, 300)),
      'track': track(
          (0.0, [4.2, 0, -3.6], 90, 'stand', 'singe'),
          (3.8, [4.2, 0, -3.6], 90, 'walk', None),
@@ -510,11 +524,10 @@ figurants = [
      )},
     {'id': 'singe', 'skin': 'singe', 'item': None,
      'idle': {'pos': [-1.5, TOP, -7], 'yaw': 0, 'pose': 'crouch'},
-     'loop': loop((0, [-1.5, TOP, -7], 0, 'crouch', None), (8, [-1.5, TOP, -7], 20, 'crouch', None), (9, [-1.5, TOP, -7], 20, 'stand', None),
-                  (11, [-1.5, TOP, -7], 20, 'chest_beat', None), (12.5, [-1.5, TOP, -7], 0, 'crouch', None), (20, [-1.5, TOP, -7], 0, 'crouch', None)),
-     'period': 20,
+     **life([-1.5, TOP, -7], ('stay', 8, 'crouch', None, 0), ('stay', 1, 'stand', None, 20), ('stay', 1.5, 'chest_beat', None, 20),
+              ('stay', 7.5, 'crouch', None, 0)),
      'track': track(
-         (0.0, [-0.6, TOP, -7.2], 10, 'crouch', None),
+         (0.0, [-0.5, TOP, -7.0], 10, 'crouch', None),
          (5.9, [-0.5, TOP, -7.0], 5, 'crouch', 'acteur'),
          (6.2, [-0.4, TOP, -6.8], 0, 'arms_up', 'acteur'),
          (6.6, [-0.4, TOP, -6.7], 0, 'chest_beat', 'cam'),
@@ -523,33 +536,31 @@ figurants = [
          (7.65, [0.2, 0, -4.6], 0, 'crouch', 'acteur'),
          (7.8, [0.2, 0, -4.5], 0, 'arms_up', 'acteur'),
          (8.3, [0.2, 0, -4.5], 350, 'laugh', 'acteur'),
-         (9.2, [0.2, 0, -3.2], 0, 'walk', 'acteur'),
-         (9.6, [0.25, 0, -3.0], 0, 'reach', 'acteur'),
+         (8.9, [0.2, 0, -4.5], 0, 'walk', 'acteur'),
+         (9.5, [0.25, 0, -3.0], 0, 'reach', 'acteur'),
          (10.4, [0.4, 0, -3.1], 340, 'thumbs', 'cam'),
          (11.6, [0.4, 0, -3.1], 20, 'stand', 'acteur'),
      )},
     {'id': 'realisateur', 'skin': 'realisateur', 'item': None,
      'idle': {'pos': [5.5, 0, 8.6], 'yaw': 180, 'pose': 'sit_monitor', 'look': MONITORS},
-     'loop': loop((0, [5.5, 0, 8.6], 180, 'sit_monitor', MONITORS), (12, [5.5, 0, 8.6], 180, 'sit', SET), (16, [5.5, 0, 8.6], 180, 'talk', 'assistant'),
-                  (21, [5.5, 0, 8.6], 180, 'sit_monitor', MONITORS), (26, [5.5, 0, 8.6], 180, 'sit_monitor', MONITORS)),
-     'period': 26,
+     **life([5.5, 0, 8.6], ('stay', 12, 'sit_monitor', MONITORS, 180), ('stay', 4, 'sit', SET, 180), ('stay', 5, 'talk', 'assistant', 180),
+              ('stay', 5, 'sit_monitor', MONITORS, 180)),
      'track': track(
          (0.0, [5.5, 0, 8.6], 180, 'sit_monitor', MONITORS),
          (0.2, [5.5, 0, 8.6], 180, 'sit', SET),
          (7.7, [5.5, 0, 8.6], 180, 'recoil', 'singe'),
          (8.0, [5.5, 0, 8.6], 180, 'talk', SET),
-         (8.6, [5.4, 0, 7.9], 140, 'walk', 'acteur'),
+         (8.6, [5.5, 0, 8.6], 150, 'walk', 'acteur'),
          (10.6, [2.0, 0, 3.4], 35, 'talk', 'cam'),
          (11.2, [2.0, 0, 3.4], 30, 'push', 'cam'),
          (12.2, [2.0, 0, 3.4], 30, 'wave', 'cam'),
+         (13.7, [2.0, 0, 3.4], 30, 'wave', 'cam'),
          (14.0, [1.7, 0, 4.4], 15, 'reach', 'cam'),
      )},
     {'id': 'machiniste', 'skin': 'machiniste', 'item': None,
-     'idle': {'pos': [-10.5, 0, 6.4], 'yaw': 60, 'pose': 'stand'},
-     'loop': loop((0, [-10.5, 0, 6.4], 60, 'drink', None), (8, [-10.5, 0, 6.4], 60, 'stand', 'maquilleuse'), (10, [-12.0, 0, 9.0], 200, 'walk', None),
-                  (12, [-12.6, 0, 10.6], 180, 'stand', None), (17, [-12.0, 0, 9.0], 20, 'walk', None), (19, [-10.5, 0, 6.4], 60, 'drink', None),
-                  (26, [-10.5, 0, 6.4], 60, 'drink', None)),
-     'period': 26,
+     'idle': {'pos': [-10.0, 0, 8.0], 'yaw': 60, 'pose': 'drink'},
+     **life([-10.0, 0, 8.0], ('stay', 8, 'drink', None, 60), ('go', [-12.5, 0, 9.6], None), ('stay', 5, 'stand', [-12.5, 1, 11], 180),
+              ('go', [-10.0, 0, 8.0], None), ('go', [-7.2, 0, 9.0], None), ('stay', 6, 'drink', 'realisateur', 120), ('go', [-10.0, 0, 8.0], None)),
      'track': track(
          (0.0, [-15.0, 0, -9.6], 270, 'carry', None),
          (0.5, [-15.0, 0, -9.6], 270, 'carry', None),
@@ -560,15 +571,13 @@ figurants = [
          (9.6, [-7.2, 0, -9.8], 220, 'hands_hips', 'acteur'),
      )},
     {'id': 'maquilleuse', 'skin': 'maquilleuse', 'item': None,
-     'idle': {'pos': [17.6, 0, 16.6], 'yaw': 200, 'pose': 'stand'},
-     'loop': loop((0, [17.6, 0, 16.6], 200, 'stand', None), (6, [17.6, 0, 16.6], 200, 'cross_arms', None), (12, [16.2, 0, 13.0], 160, 'walk', None),
-                  (15, [9.6, 0, 9.6], 120, 'walk', None), (17, [9.0, 0, 9.0], 150, 'talk', 'realisateur'), (25, [9.6, 0, 9.6], 300, 'walk', None),
-                  (28, [16.2, 0, 13.0], 330, 'walk', None), (31, [17.6, 0, 16.6], 200, 'stand', None)),
-     'period': 31,
+     'idle': {'pos': [17.4, 0, 16.4], 'yaw': 200, 'pose': 'stand'},
+     **life([17.4, 0, 16.4], ('stay', 6, 'stand', None, 200), ('stay', 5, 'cross_arms', None, 200), ('go', [14.0, 0, 16.4], None),
+              ('go', [9.0, 0, 13.5], None), ('stay', 6, 'talk', 'realisateur', 140), ('go', [14.0, 0, 16.4], None), ('go', [17.4, 0, 16.4], None)),
      'track': track(
-         (0.0, [-2.6, 0, 9.4], 180, 'stand', SET),
-         (8.8, [-2.6, 0, 9.4], 170, 'walk', 'acteur'),
-         (10.4, [-0.6, 0, -1.4], 170, 'write', 'acteur'),
+         (0.0, [-2.4, 0, 4.0], 160, 'stand', SET),
+         (8.8, [-2.4, 0, 4.0], 170, 'walk', 'acteur'),
+         (10.6, [-0.6, 0, -1.4], 170, 'write', 'acteur'),
          (12.6, [-0.6, 0, -1.4], 170, 'write', 'acteur'),
      )},
 ]
@@ -637,16 +646,25 @@ LIGNES = [  # (début, qui, texte, voix)
     (1.5, 'Caméraman', 'Ça tourne.', 'ca_tourne'),
     (2.5, 'Assistant', 'Séquence quatre, prise deux.', 'sequence'),
     (T(3.3), 'Réalisateur', 'Et... action !', 'action'),
-    (T(8.0), 'Réalisateur', 'Coupez ! Coupez !', 'coupez'),
-    (T(9.6), 'Réalisateur', "C'était génial, franchement.", 'genial'),
-    (T(11.2), 'Réalisateur', 'Recule un peu, je veux tout le conteneur dans le cadre.', 'recule'),
-    (T(13.2), 'Réalisateur', 'Encore... encore un peu...', 'encore'),
-    (T(14.25), 'Réalisateur', 'Attends !', 'attends'),
+    (COUPEZ, 'Réalisateur', 'Coupez ! Coupez, coupez !', 'coupez'),
+    (ENORME, 'Assistant', 'Énorme, le saut !', 'enorme'),
+    (PEUR, 'Acteur', "Il m'a vraiment fait peur, lui !", 'peur'),
+    (GENIAL, 'Réalisateur', "C'était génial, franchement !", 'genial'),
+    (RECULE, 'Réalisateur', 'Recule un peu, je veux tout le conteneur dans le cadre.', 'recule'),
+    (ENCORE, 'Réalisateur', 'Encore... encore un peu...', 'encore'),
+    (ATTENDS, 'Réalisateur', 'Hé ! Attention !', 'attends'),
 ]
-subtitles = [{'t': t, 'end': round(t + VOIX.get(v, 1.5) + 0.25, 2), 'who': who, 'text': text} for (t, who, text, v) in LIGNES]
+LIGNES_CHUTE = [(T(14.1) + 0.55, 'Caméraman', 'Oh non ! Non non non !', 'chute')]   # pendant la chute
+LIGNES_ARRIVEE = [(7.0, 'Caméraman', 'Allô ?', 'allo'), (8.7, 'Caméraman', "Il y a quelqu'un ?", 'quelquun')]  # au Level 0
+def sous_titres(lignes, tail=0.25):
+    return [{'t': round(t, 2), 'end': round(t + min(VOIX.get(v, 1.5), 2.6 if v in ('chute', 'allo', 'quelquun') else 99) + tail, 2),
+             'who': who, 'text': text} for (t, who, text, v) in lignes]
+
+
+subtitles = sous_titres(LIGNES + LIGNES_CHUTE)
 REC_AT = 1.6
 
-sounds = [{'t': t, 'id': 'takuma-backrooms:tournage.' + v, 'vol': 1.0, 'pitch': 1.0} for (t, who, text, v) in LIGNES]
+sounds = [{'t': round(t, 2), 'id': 'takuma-backrooms:tournage.' + v, 'vol': 1.0, 'pitch': 1.0} for (t, who, text, v) in LIGNES + LIGNES_CHUTE]
 sounds += [
     {'t': 0.0, 'id': 'minecraft:ui.button.click', 'vol': 0.6, 'pitch': 0.5},
     {'t': T(2.2), 'id': 'minecraft:block.wooden_trapdoor.close', 'vol': 1.0, 'pitch': 1.6},   # le clap
@@ -700,10 +718,12 @@ landing = {
         K(5.00, [0, 0.75, 0], 15, 40, 30, 70),
         K(5.90, [0, 1.3, 0], 5, 12, 6, 70),
         K(6.60, [0, 1.62, 0], 0, 0, 0, 70),
-        K(7.40, [0, 1.62, 0], -50, -2, 0, 70),
-        K(8.30, [0, 1.62, 0], 40, 2, 0, 70),
-        K(9.00, [0, 1.62, 0], 0, 0, 0, 70),
+        K(7.30, [0, 1.62, 0], -12, -2, 0, 70),
+        K(8.20, [0, 1.62, 0], -55, -3, 0, 70),
+        K(9.20, [0, 1.62, 0], 40, 1, 0, 70),
+        K(10.0, [0, 1.62, 0], 0, 0, 0, 70),
     ],
+    'subtitles': sous_titres(LIGNES_ARRIVEE, tail=0.1),
     'sounds': [
         {'t': 0.08, 'id': 'takuma-backrooms:tournage.traversee_sourde', 'vol': 0.9, 'pitch': 0.9},
         {'t': 0.36, 'id': 'takuma-backrooms:tournage.impact_sol', 'vol': 1.0, 'pitch': 0.9},
@@ -712,7 +732,7 @@ landing = {
         {'t': 1.60, 'id': 'spb-revamped:fluorescent_light', 'vol': 0.9, 'pitch': 1.0},
         {'t': 5.00, 'id': 'spb-revamped:carpet_walk', 'vol': 0.6, 'pitch': 0.9},
         {'t': 6.40, 'id': 'spb-revamped:carpet_walk', 'vol': 0.5, 'pitch': 1.0},
-    ],
+    ] + [{'t': t, 'id': 'takuma-backrooms:tournage.' + v, 'vol': 1.0, 'pitch': 1.0} for (t, who, text, v) in LIGNES_ARRIVEE],
     'effects': [
         {'t': 0.0, 'end': 0.06, 'fx': 'static'},
         {'t': 0.07, 'end': 0.2, 'fx': 'flash'},
@@ -723,7 +743,7 @@ landing = {
         {'t': 2.3, 'end': 2.42, 'fx': 'black'},
         {'t': 3.2, 'end': 3.3, 'fx': 'black'},
     ],
-    'length': 9.1,
+    'length': 10.4,
 }
 
 data = {
@@ -749,7 +769,45 @@ data = {
 }
 
 
+# ================================================================ vérification : personne ne marche dans un bloc
+SOFT = ('air', 'light', 'carpet', 'rail', 'grass', 'tall_grass', 'dandelion', 'poppy', 'oxeye_daisy', 'cornflower', 'lantern', 'chain')
+
+
+def collisions():
+    solid = set()
+    for x0, y0, z0, x1, y1, z1, b in boxes:
+        name = b.split(':')[-1].split('[')[0]
+        if y1 < 0 or y0 > 1 or any(name == s or name.endswith('_' + s) for s in SOFT):
+            continue
+        if (x1 - x0 + 1) * (z1 - z0 + 1) > 4000:
+            continue  # le sol
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                solid.add((x, z))
+    problems = []
+    for f in figurants:
+        for kind, keys in (('cinématique', f['track']), ('lobby', f.get('loop', []))):
+            if not keys:
+                continue
+            t, end = keys[0]['t'], keys[-1]['t']
+            while t <= end:
+                a = max((k for k in keys if k['t'] <= t), key=lambda k: k['t'])
+                b = min((k for k in keys if k['t'] > t), key=lambda k: k['t'], default=a)
+                u = 0 if b is a else (t - a['t']) / (b['t'] - a['t'])
+                x, y, z = (a['pos'][i] + (b['pos'][i] - a['pos'][i]) * u for i in range(3))
+                if y < 0.5:
+                    for cx, cz in {(math.floor(x + dx), math.floor(z + dz)) for dx in (-.28, .28) for dz in (-.28, .28)}:
+                        if (cx, cz) in solid:
+                            problems.append('%s (%s) à %.1f s en %.1f, %.1f : bloc %d, %d' % (f['id'], kind, t, x, z, cx, cz))
+                            break
+                t += 0.1
+    return problems
+
+
 if __name__ == '__main__':
+    bad = collisions()
+    for m in bad[:40]:
+        print('COLLISION', m)
     out = os.path.join(RES, 'tournage')
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, 'plateau.json'), 'w', encoding='utf-8') as f:
