@@ -131,7 +131,8 @@ public final class Tournage {
                     if (e == null) continue;
                     Plateau.Key k = Plateau.sample(f.track(), t + 0.05);
                     e.setPose(k.pose());
-                    e.moveTo(p.origin[0] + k.x(), p.origin[1] + k.y(), p.origin[2] + k.z(), k.yaw(), 0);
+                    double nx = p.origin[0] + k.x(), nz = p.origin[2] + k.z();
+                    e.moveTo(nx, p.origin[1] + k.y(), nz, steer(e, nx, nz, k.yaw(), k.pose()), 0);
                     look(e, k.look(), p, p.origin[0] + c.x(), p.origin[1] + c.y(), p.origin[2] + c.z());
                 }
                 aim(w, p.origin[0] + c.x() + sh[0], p.origin[1] + c.y() + sh[1], p.origin[2] + c.z(), c.yaw() + (float) sh[2], c.pitch() + (float) sh[3]);
@@ -229,12 +230,27 @@ public final class Tournage {
             if (!f.loop().isEmpty()) {
                 k = Plateau.sample(f.loop(), loopTime(f));
                 e.setPose(k.pose());
-                e.moveTo(p.origin[0] + k.x(), p.origin[1] + k.y(), p.origin[2] + k.z(), k.yaw(), 0);
+                double nx = p.origin[0] + k.x(), nz = p.origin[2] + k.z();
+                e.moveTo(nx, p.origin[1] + k.y(), nz, steer(e, nx, nz, k.yaw(), k.pose()), 0);
             }
             net.minecraft.entity.player.PlayerEntity near = w.getClosestPlayer(e, 7);
             if (near != null && !"singe".equals(f.id())) e.lookAt(near.getX(), near.getEyeY(), near.getZ());
             else look(e, k.look(), p, 0, 0, 0);
         }
+    }
+
+    /**
+     * Le lacet du figurant ce tick-ci : en marchant, il regarde où il va ; arrêté, il se tourne vers le lacet de la
+     * clé. Dans les deux cas il tourne en douceur (14 degrés par tick au plus), jamais d'un coup.
+     */
+    private static float steer(FigurantEntity e, double nx, double nz, float keyYaw, String pose) {
+        double dx = nx - e.getX(), dz = nz - e.getZ();
+        float target = keyYaw;
+        if (Math.hypot(dx, dz) > 0.025 && FigurantRenderer.grounded(pose) && !"recoil".equals(pose)) {
+            target = (float) (Math.atan2(dz, dx) * 180 / Math.PI) - 90;
+        }
+        float cur = e.getYaw();
+        return cur + net.minecraft.util.math.MathHelper.clamp(net.minecraft.util.math.MathHelper.wrapDegrees(target - cur), -14, 14);
     }
 
     /** Fait regarder au figurant la caméra, un autre figurant ou un point du plateau. */
@@ -367,21 +383,21 @@ public final class Tournage {
             c.drawText(MC.textRenderer, Text.literal(clock), 0, 0, 0xFFF0F0F0, true);
             m.pop();
         }
-        // Sous-titres.
-        if (!landing()) {
-            for (Plateau.Line l : p.subtitles) {
-                if (t < l.t() || t >= l.end()) continue;
-                List<OrderedText> lines = MC.textRenderer.wrapLines(Text.literal(l.text()), fw - 60);
-                int y = h - 56 - lines.size() * 11;
-                int ww = 0;
-                for (OrderedText o : lines) ww = Math.max(ww, MC.textRenderer.getWidth(o));
-                int cx = w / 2;
-                c.fill(cx - ww / 2 - 6, y - 12, cx + ww / 2 + 6, y + lines.size() * 11 + 3, 0x8C000000);
-                c.drawText(MC.textRenderer, Text.literal(l.who()), cx - ww / 2, y - 10, 0xFFF2D16B, false);
-                for (int i = 0; i < lines.size(); i++) {
-                    c.drawText(MC.textRenderer, lines.get(i), cx - MC.textRenderer.getWidth(lines.get(i)) / 2, y + i * 11, 0xFFFFFFFF, false);
-                }
+        // Sous-titres : celui qui parle en jaune, sa réplique en dessous ; plusieurs à la fois s'empilent.
+        int bottom = h - 56;
+        for (Plateau.Line l : landing() ? p.landingLines : p.subtitles) {
+            if (ft < l.t() || ft >= l.end()) continue;
+            List<OrderedText> lines = MC.textRenderer.wrapLines(Text.literal(l.text()), fw - 60);
+            int y = bottom - lines.size() * 11;
+            int ww = MC.textRenderer.getWidth(l.who());
+            for (OrderedText o : lines) ww = Math.max(ww, MC.textRenderer.getWidth(o));
+            int cx = w / 2;
+            c.fill(cx - ww / 2 - 6, y - 12, cx + ww / 2 + 6, y + lines.size() * 11 + 3, 0x8C000000);
+            c.drawText(MC.textRenderer, Text.literal(l.who()), cx - ww / 2, y - 10, 0xFFF2D16B, false);
+            for (int i = 0; i < lines.size(); i++) {
+                c.drawText(MC.textRenderer, lines.get(i), cx - MC.textRenderer.getWidth(lines.get(i)) / 2, y + i * 11, 0xFFFFFFFF, false);
             }
+            bottom = y - 16;
         }
     }
 

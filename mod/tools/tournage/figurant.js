@@ -56,7 +56,7 @@
     const br = S(t * 1.3);
     v[RAR] = 0.06 + 0.03 * br; v[LAR] = -0.06 - 0.03 * br; v[RAP] = 0.04 * S(t * 0.9); v[LAP] = -0.04 * S(t * 0.9); v[HP] = 0.02 * br;
     switch (pose) {
-      case 'walk': { const ph = t * 9.5; v[RAP] = 0.6 * C(ph + PI); v[LAP] = 0.6 * C(ph); v[RLP] = 0.8 * C(ph); v[LLP] = 0.8 * C(ph + PI); v[HP] = 0.04 * S(2 * ph); v[BY] = 0.05 * C(ph); break; }
+      case 'walk': v[HP] = 0.03; break;
       case 'crouch': v[CROUCH] = 1; v[RAP] = -0.45 + 0.05 * br; v[LAP] = -0.4; v[HP] = -0.15; break;
       case 'sit': case 'sit_monitor':
         v[RLP] = -1.41; v[RLY] = 0.31; v[RLR] = 0.08; v[LLP] = -1.41; v[LLY] = -0.31; v[LLR] = -0.08; v[RAP] = -0.62; v[LAP] = -0.58;
@@ -78,7 +78,7 @@
       case 'boom': { const s = 0.03 * S(t * 1.1); v[RAP] = -2.7 + s; v[LAP] = -2.6 + s; v[RAR] = -0.1; v[LAR] = 0.1; v[HP] = -0.15; break; }
       case 'cross_arms': v[RAP] = -0.95; v[RAY] = -0.75; v[LAP] = -0.85; v[LAY] = 0.72; break;
       case 'drink': { const s = S(t * 0.8); v[RAP] = -1.55 - 0.4 * Math.max(0, s); v[RAY] = -0.45; v[HP] = -0.15 * Math.max(0, s); v[LAP] = -0.1; break; }
-      case 'carry': { v[RAP] = -0.95; v[RAY] = -0.25; v[LAP] = -0.95; v[LAY] = 0.25; const ph = t * 8; v[RLP] = 0.6 * C(ph); v[LLP] = 0.6 * C(ph + PI); break; }
+      case 'carry': v[RAP] = -0.95; v[RAY] = -0.25; v[LAP] = -0.95; v[LAY] = 0.25; break;
       case 'hands_hips': v[RAR] = 0.65; v[LAR] = -0.65; v[RAP] = -0.15; v[LAP] = -0.15; break;
       case 'laugh': v[HP] = -0.28 + 0.07 * S(t * 18); v[RAP] = -0.65; v[RAY] = -0.5; v[LAP] = -0.65; v[LAY] = 0.5; v[BP] = -0.05 + 0.03 * S(t * 18); break;
       case 'thumbs': v[RAP] = -1.35; v[RAR] = 0.15; v[HP] = 0.06 * S(t * 5); break;
@@ -89,10 +89,21 @@
   const FADE = { clap: 0.06, recoil: 0.12, jump: 0.12, arms_up: 0.18, chest_beat: 0.18, sit_ground: 0.35, laugh_ground: 0.35 };
   const a = new Array(N).fill(0), b = new Array(N).fill(0);
   // Pose le figurant : pose d'avant, pose actuelle (depuis since secondes), temps, regard (lacet, tangage en radians).
-  window.posePlayer = function (P, prevPose, curPose, since, t, lookYaw = 0, lookPitch = 0) {
+  const GROUNDED = p => !['sit', 'sit_monitor', 'sit_ground', 'laugh_ground', 'jump', 'crouch'].includes(p);
+  const FREE = p => ['stand', 'walk', 'hands_hips', 'laugh'].includes(p);
+  window.grounded = GROUNDED;
+  window.posePlayer = function (P, prevPose, curPose, since, t, lookYaw = 0, lookPitch = 0, speed = 0, walkDist = 0) {
     let u = Math.min(1, Math.max(0, since / (FADE[curPose] ?? 0.3))); const w = u * u * (3 - 2 * u);
     pose(prevPose, t, a); pose(curPose, t, b);
     for (let i = 0; i < N; i++) a[i] = a[i] + (b[i] - a[i]) * w;
+    // la marche : pas réglés sur la distance, ampleur sur la vitesse (comme FigurantRenderer)
+    const m = GROUNDED(curPose) ? Math.min(1, Math.max(0, speed / 1.1)) : 0;
+    if (m > 0.01) {
+      const ph = walkDist * 2.7, leg = 0.8 * m * C(ph), arm = 0.55 * m * C(ph);
+      a[RLP] += (leg - a[RLP]) * m; a[LLP] += (-leg - a[LLP]) * m;
+      if (FREE(curPose)) { a[RAP] += (-arm - a[RAP]) * m; a[LAP] += (arm - a[LAP]) * m; }
+      a[HP] += 0.03 * m * S(2 * ph);
+    }
     const p = P.p, c = a[CROUCH];
     const set = (g, x, y, z) => { g.rotation.order = 'ZYX'; g.rotation.set(x, -y, -z); };
     set(p.head, a[HP] + lookPitch, a[HY] + lookYaw, a[HR]);

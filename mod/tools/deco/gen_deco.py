@@ -24,6 +24,7 @@ A = os.path.join(HERE, '..', '..', 'src', 'main', 'resources', 'assets', 'takuma
 FONT = os.path.join(A, 'font', 'poppins_semibold.ttf')
 
 FACES = ('north', 'south', 'east', 'west', 'up', 'down')
+PAD = 3  # marge recopiée autour de chaque face dans la texture
 
 
 def mul(c, k):
@@ -96,13 +97,13 @@ def build(name, boxes, R):
         x = y = shelf = 0
         place, ok = {}, True
         for bi, f, im in sorted(faces, key=lambda t: -t[2].height):
-            w, h = im.width + 2, im.height + 2
+            w, h = im.width + 2 * PAD, im.height + 2 * PAD
             if x + w > S:
                 x, y, shelf = 0, y + shelf, 0
             if y + h > S:
                 ok = False
                 break
-            place[(bi, f)] = (x + 1, y + 1)
+            place[(bi, f)] = (x + PAD, y + PAD)
             x += w
             shelf = max(shelf, h)
         if ok:
@@ -111,7 +112,7 @@ def build(name, boxes, R):
     atlas = Image.new('RGBA', (S, S))
     for bi, f, im in faces:
         px, py = place[(bi, f)]
-        atlas.paste(im.resize((im.width + 2, im.height + 2), Image.NEAREST), (px - 1, py - 1))
+        atlas.paste(im.resize((im.width + 2 * PAD, im.height + 2 * PAD), Image.NEAREST), (px - PAD, py - PAD))
         atlas.paste(im, (px, py))
     tex = 'takuma-backrooms:block/deco/' + name
     elements = []
@@ -226,7 +227,7 @@ def wheel(tire=(26, 26, 28), rim=(170, 172, 178)):
         d = ImageDraw.Draw(im, 'RGBA')
         w, h = im.size
         cx, cy, r = w / 2, h / 2, min(w, h) / 2
-        d.rectangle([0, 0, w, h], fill=(0, 0, 0, 0))
+        d.rectangle([0, 0, w, h], fill=mul(tire, .8) + (255,))  # opaque : pas de trous qui scintillent au loin
         d.ellipse([cx - r, cy - r, cx + r - 1, cy + r - 1], fill=tire + (255,))
         d.ellipse([cx - r * .58, cy - r * .58, cx + r * .58 - 1, cy + r * .58 - 1], fill=rim + (255,))
         d.ellipse([cx - r * .2, cy - r * .2, cx + r * .2 - 1, cy + r * .2 - 1], fill=mul(rim, .6) + (255,))
@@ -409,7 +410,7 @@ def film_light(name='projecteur'):
         Box((4.4, 20.0, 2.4), (11.6, 20.2, 5.0), BLACK, rot={'angle': -22.5, 'axis': 'x', 'origin': [8, 20.0, 5.0]}),
     ]
     for ang, axis in ((22.5, 'x'), (-22.5, 'x'), (22.5, 'z'), (-22.5, 'z')):  # le pied, quatre jambes écartées
-        boxes.append(Box((7.65, 0, 7.65), (8.35, 9.0, 8.35), ALU, rot={'angle': ang, 'axis': axis, 'origin': [8, 9.0, 8]}, edge=.5))
+        boxes.append(Box((7.55, 0, 7.55), (8.45, 9.0, 8.45), ALU, rot={'angle': ang, 'axis': axis, 'origin': [8, 9.0, 8]}, edge=.5))
     return name, boxes, 2
 
 
@@ -432,7 +433,7 @@ def camera_rig(name='camera_pied'):
         Box((7.6, 7.0, 7.6), (8.4, 11.5, 8.4), ALU),
     ]
     for ang, axis in ((22.5, 'x'), (-22.5, 'x'), (22.5, 'z')):
-        boxes.append(Box((7.65, 0, 7.65), (8.35, 9.0, 8.35), ALU, rot={'angle': ang, 'axis': axis, 'origin': [8, 9.0, 8]}, edge=.5))
+        boxes.append(Box((7.5, 0, 7.5), (8.5, 9.0, 8.5), ALU, rot={'angle': ang, 'axis': axis, 'origin': [8, 9.0, 8]}, edge=.5))
     return name, boxes, 2
 
 
@@ -510,6 +511,130 @@ def trailer(name, label):
     return name, boxes, 4
 
 
+# ---------------------------------------------------------------- l'enseigne, l'éclairage, le matériel
+def sign_plateau(name='enseigne_plateau'):
+    """L'enseigne du plateau, fixée sur la façade (échelle 4) : panneau bleu nuit, lettres blanches, liseré."""
+    navy, cream = (28, 36, 60), (240, 236, 224)
+    def face(im):
+        with Layer(im) as d:
+            w, h = im.size
+            d.rectangle([2, 2, w - 3, h - 3], outline=cream + (255,), width=2)
+            d.text((w / 2, h * .46), 'PLATEAU 4', font=font(h * .48), fill=cream + (255,), anchor='mm')
+            d.text((w / 2, h * .8), 'STUDIOS TAKUMA', font=font(h * .17), fill=(214, 186, 106, 255), anchor='mm')
+    return name, [
+        Box((-4.0, 0, 7.4), (20.0, 6.0, 8.6), navy, {'north': face}, grain=3),
+        Box((-4.4, -0.4, 8.6), (20.4, 6.4, 9.0), (60, 60, 64)),       # le cadre contre le mur
+        Box((0.0, 6.0, 7.8), (0.6, 7.6, 8.4), (40, 40, 44)), Box((15.4, 6.0, 7.8), (16.0, 7.6, 8.4), (40, 40, 44)),
+        Box((-0.6, 7.6, 6.2), (1.2, 8.4, 8.4), (40, 40, 44)), Box((14.8, 7.6, 6.2), (16.6, 8.4, 8.4), (40, 40, 44)),  # les lampes
+    ], 4
+
+
+def balloon(name='ballon_eclairage'):
+    """Ballon éclairant (échelle 3) : une grosse sphère douce, à poser en haut de son mât (allumé)."""
+    white = (250, 248, 240)
+    return name, [Box((3, 2, 3), (13, 14, 13), white, edge=0, grain=2), Box((2, 4, 4), (14, 12, 12), white, edge=0, grain=2),
+                  Box((4, 4, 2), (12, 12, 14), white, edge=0, grain=2), Box((4, 0.5, 4), (12, 15.5, 12), white, edge=0, grain=2)], 2
+
+
+def mast(name='mat'):
+    return name, [Box((7.4, 0, 7.4), (8.6, 30, 8.6), ALU, edge=.5), Box((6.0, 0, 6.0), (10.0, 1.2, 10.0), (40, 40, 44)),
+                  Box((7.0, 30, 7.0), (9.0, 31, 9.0), (40, 40, 44))], 2
+
+
+def generator(name='groupe_electrogene'):
+    """Groupe électrogène sur roues (échelle 1,5)."""
+    body, dark = (196, 164, 40), (40, 40, 42)
+    side = chain(rect(.08, .2, .55, .8, dark), hlines([.3, .4, .5, .6, .7], (70, 70, 72), x0=.1, x1=.53), rect(.65, .3, .9, .55, (220, 220, 214)),
+                 text('15 kVA', .77, .42, .14, (30, 30, 30), 'mm'), text('TAKUMA', .3, .1, .12, dark, 'mm'))
+    return name, [
+        Box((1, 2, 3), (15, 11, 13), body, {'east': side, 'west': side, 'north': rect(.2, .2, .8, .8, dark), 'south': rect(.2, .2, .8, .8, dark)}),
+        Box((1.5, 11, 6), (14.5, 12, 10), dark),
+        Box((3, 0, 1.6), (6, 3, 3.4), (28, 28, 30), {'north': wheel(), 'south': wheel()}),
+        Box((10, 0, 1.6), (13, 3, 3.4), (28, 28, 30), {'north': wheel(), 'south': wheel()}),
+        Box((3, 0, 12.6), (6, 3, 14.4), (28, 28, 30), {'north': wheel(), 'south': wheel()}),
+        Box((10, 0, 12.6), (13, 3, 14.4), (28, 28, 30), {'north': wheel(), 'south': wheel()}),
+        Box((12.5, 12, 9), (13.5, 15, 10), dark),   # le pot d'échappement
+    ], 2
+
+
+def reflector(name='reflecteur'):
+    """Réflecteur argenté sur pied (échelle 1,5), tourné vers le nord."""
+    def silver(im):
+        with Layer(im) as d:
+            w, h = im.size
+            for k in range(0, w + h, 3):
+                d.line([k, 0, k - h, h], fill=(255, 255, 255, 60))
+    return name, [
+        Box((2, 10, 7.6), (14, 22, 8.4), (206, 210, 216), {'north': silver}, rot={'angle': 22.5, 'axis': 'x', 'origin': [8, 16, 8]}),
+        Box((7.6, 0, 7.6), (8.4, 16, 8.4), ALU),
+    ] + [Box((7.55, 0, 7.55), (8.45, 6.0, 8.45), ALU, rot={'angle': a, 'axis': x, 'origin': [8, 6.0, 8]}) for a, x in ((22.5, 'x'), (-22.5, 'x'), (22.5, 'z'))], 2
+
+
+def flag(name='drapeau_noir'):
+    """Drapeau noir sur pied (échelle 1,5)."""
+    return name, [
+        Box((3, 12, 7.7), (13, 24, 8.3), (20, 20, 22), grain=8),
+        Box((7.6, 0, 7.6), (8.4, 24, 8.4), ALU), Box((2.5, 23.6, 7.6), (13.5, 24.4, 8.4), ALU),
+    ] + [Box((7.55, 0, 7.55), (8.45, 6.0, 8.45), ALU, rot={'angle': a, 'axis': x, 'origin': [8, 6.0, 8]}) for a, x in ((22.5, 'x'), (-22.5, 'x'), (22.5, 'z'))], 2
+
+
+# ---------------------------------------------------------------- les petits magasins (échelle 4 : 1 unité = 25 cm)
+def shop(name, wall, sign_bg, sign_fg, label, window, awning=None):
+    """Une boutique de plain-pied des années 90 : vitrine, porte vitrée, bandeau d'enseigne, store, façade au nord."""
+    def facade(im):
+        w, h = im.size
+        with Layer(im) as d:
+            d.rectangle([0, h * .7, w, h], fill=mul(wall, .8) + (255,))                       # soubassement
+            d.rectangle([w * .06, h * .05, w * .94, h * .22], fill=sign_bg + (255,))          # le bandeau
+            d.text((w / 2, h * .135), label, font=font(h * .13), fill=sign_fg + (255,), anchor='mm')
+            d.rectangle([w * .06, h * .3, w * .62, h * .9], fill=(34, 40, 46, 255), outline=(70, 70, 74, 255), width=2)  # la vitrine
+            d.rectangle([w * .7, h * .3, w * .9, h * .98], fill=(40, 48, 56, 255), outline=(70, 70, 74, 255), width=2)  # la porte
+            d.rectangle([w * .86, h * .6, w * .875, h * .7], fill=(200, 200, 200, 255))
+            window(d, w * .06, h * .3, w * .62, h * .9)
+            d.polygon([(w * .1, h * .3), (w * .2, h * .3), (w * .12, h * .9), (w * .06, h * .9)], fill=(255, 255, 255, 30))
+    side = chain(vlines([.9], mul(wall, .7)), hlines([.7], mul(wall, .85)))
+    boxes = [
+        Box((-8, 0, -4), (24, 17, 20), wall, {'north': facade, 'east': side, 'west': side}, grain=5),
+        Box((-8.4, 17, -4.4), (24.4, 18, 20.4), mul(wall, .75)),                             # l'acrotère
+        Box((14, 18, 6), (20, 21, 11), (190, 190, 186)),                                       # la clim du toit
+    ]
+    if awning:
+        def stripes(im):
+            with Layer(im) as d:
+                w, h = im.size
+                for x in range(0, w, 8):
+                    d.rectangle([x, 0, x + 3, h], fill=awning + (255,))
+        # au-dessus de la vitrine (vue de la rue, la gauche de la façade est du côté des x hauts)
+        boxes.append(Box((4.0, 12.0, -7.0), (22.6, 12.4, -4.0), (236, 236, 230), {'up': stripes, 'down': stripes, 'north': stripes},
+                         rot={'angle': -22.5, 'axis': 'x', 'origin': [8, 12.4, -4.0]}))
+    return name, boxes, 4
+
+
+def videoclub_window(d, x0, y0, x1, y1):
+    cols = [(180, 40, 40), (40, 90, 170), (220, 180, 40), (40, 140, 80), (150, 60, 150)]
+    w = (x1 - x0) / 6
+    for k in range(5):  # affiches de films (inventés)
+        d.rectangle([x0 + w * (k + .3), y0 + (y1 - y0) * .12, x0 + w * (k + 1.1), y0 + (y1 - y0) * .55], fill=cols[k] + (255,))
+    for k in range(10):  # rayons de cassettes
+        d.rectangle([x0 + (x1 - x0) * k / 10 + 2, y0 + (y1 - y0) * .65, x0 + (x1 - x0) * (k + 1) / 10, y0 + (y1 - y0) * .85], fill=(20 + k * 7, 20, 40, 255))
+    d.text((x0 + (x1 - x0) * .5, y0 + (y1 - y0) * .6), 'NOUVEAUTÉS VHS', font=font((y1 - y0) * .09), fill=(255, 90, 160, 255), anchor='mm')
+
+
+def tabac_window(d, x0, y0, x1, y1):
+    for k in range(6):  # les journaux
+        d.rectangle([x0 + (x1 - x0) * (k * .16 + .03), y0 + (y1 - y0) * .2, x0 + (x1 - x0) * (k * .16 + .15), y0 + (y1 - y0) * .5],
+                    fill=(230, 226, 214, 255), outline=(120, 120, 120, 255))
+    d.text((x0 + (x1 - x0) * .5, y0 + (y1 - y0) * .72), 'LOTO  PRESSE  CONFISERIE', font=font((y1 - y0) * .08), fill=(240, 220, 120, 255), anchor='mm')
+
+
+def laverie_window(d, x0, y0, x1, y1):
+    w = (x1 - x0) / 4
+    for k in range(4):  # les machines à laver
+        cx, cy, r = x0 + w * (k + .5), y0 + (y1 - y0) * .55, w * .3
+        d.rectangle([cx - w * .42, cy - r * 1.6, cx + w * .42, cy + r * 1.6], fill=(220, 222, 224, 255))
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(90, 120, 150, 255), outline=(60, 60, 64, 255), width=2)
+
+
 # ---------------------------------------------------------------- la liste
 def models():
     out = []
@@ -523,7 +648,11 @@ def models():
             van(),
             director_chair('fauteuil_realisateur', 'RÉALISATEUR'), director_chair('fauteuil_plateau', 'PLATEAU 4'),
             folding_chair(), film_light(), film_lens(), camera_rig(), monitor_cart(), road_case('caisse_cam', 'CAM A'),
-            road_case('caisse_son', 'SON'), cone(), toilet(), trailer('caravane_loges', 'LOGES'), trailer('caravane_maquillage', 'MAQUILLAGE')]
+            road_case('caisse_son', 'SON'), cone(), toilet(), trailer('caravane_loges', 'LOGES'), trailer('caravane_maquillage', 'MAQUILLAGE'),
+            sign_plateau(), balloon(), mast(), generator(), reflector(), flag(),
+            shop('magasin_videoclub', (226, 214, 186), (30, 40, 110), (250, 214, 60), 'VIDÉO CLUB', videoclub_window, (40, 60, 150)),
+            shop('magasin_tabac', (196, 120, 96), (150, 24, 24), (250, 250, 244), 'TABAC  PRESSE', tabac_window, (150, 30, 30)),
+            shop('magasin_laverie', (176, 206, 196), (240, 240, 236), (30, 110, 150), 'LAVERIE', laverie_window, None)]
     return out
 
 
@@ -538,7 +667,8 @@ def footprint(boxes, scale):
 
 
 SCALE = {'conteneur': 4, 'voiture': 2, 'camion': 2, 'fauteuil': 1, 'chaise': 1, 'projecteur': 1.5, 'camera': 1, 'chariot': 1,
-         'caisse': 1, 'plot': 1, 'toilettes': 1.5, 'caravane': 3}
+         'caisse': 1, 'plot': 1, 'toilettes': 1.5, 'caravane': 3.6, 'enseigne': 4, 'ballon': 3, 'mat': 4, 'groupe': 1.5,
+         'reflecteur': 1.5, 'drapeau': 1.5, 'magasin': 4}
 
 if __name__ == '__main__':
     os.makedirs(os.path.join(A, 'models', 'deco'), exist_ok=True)

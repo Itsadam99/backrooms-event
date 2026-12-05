@@ -1,11 +1,16 @@
 {
- "moteur": 0.89,
- "ca_tourne": 0.91,
- "sequence": 1.89,
+ "moteur": 0.9,
+ "ca_tourne": 0.97,
+ "sequence": 1.9,
  "action": 1.13,
- "coupez": 2.02,
- "genial": 1.79,
- "recule": 2.83,
- "encore": 1.7,
- "attends": 0.64
+ "coupez": 2.49,
+ "enorme": 1.37,
+ "peur": 1.85,
+ "genial": 1.85,
+ "recule": 2.84,
+ "encore": 1.71,
+ "attends": 1.66,
+ "chute": 3.29,
+ "allo": 2.46,
+ "quelquun": 2.94
 }

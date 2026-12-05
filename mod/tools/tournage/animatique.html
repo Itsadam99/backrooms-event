@@ -156,8 +156,15 @@ function lookTarget(look, camPos) {
 }
 function placeFig(o, keys, t, camPos) {
   const s = sample(keys, t), ps = poseAt(keys, t);
+  // vitesse et distance marchée (comme FigurantEntity), et lacet tourné vers la route quand il marche
+  const q = sample(keys, Math.max(0, t - 0.1));
+  const vx = (s.pos[0] - q.pos[0]) / 0.1, vz = (s.pos[2] - q.pos[2]) / 0.1, speed = Math.hypot(vx, vz);
+  let dist = 0, last = sample(keys, keys[0].t);
+  for (let u = keys[0].t + 0.05; u <= t; u += 0.05) { const c = sample(keys, u); dist += Math.hypot(c.pos[0] - last.pos[0], c.pos[2] - last.pos[2]); last = c; }
+  let yaw = s.yaw;
+  if (speed > 0.5 && grounded(ps.cur) && ps.cur !== 'recoil') yaw = Math.atan2(vz, vx) * 180 / Math.PI - 90;
   o.P.root.position.set(s.pos[0], s.pos[1], s.pos[2]);
-  o.P.root.rotation.y = -s.yaw * D; // le lacet de Minecraft (0 = sud = +z) ; le modèle regarde +z
+  o.P.root.rotation.y = -yaw * D; // le lacet de Minecraft (0 = sud = +z) ; le modèle regarde +z
   let ly = 0, lp = 0;
   const tg = lookTarget(ps.look, camPos);
   if (tg) {
@@ -167,7 +174,7 @@ function placeFig(o, keys, t, camPos) {
     ly = Math.max(-1.22, Math.min(1.22, Math.atan2(lx, lz)));
     lp = Math.max(-0.7, Math.min(0.7, -Math.atan2(dy, Math.hypot(dx, dz))));
   }
-  posePlayer(o.P, ps.prev, ps.cur, ps.since, t, -ly, lp);
+  posePlayer(o.P, ps.prev, ps.cur, ps.since, t, -ly, lp, speed, dist);
 }
 
 // ------------------------------------------------------------------ le décor en 3D (tools/deco)
@@ -258,11 +265,13 @@ function overlay(t, landing) {
     const s = 7 * 3600 + 14 * 60 + Math.floor(t) + 47, hh = Math.floor(s / 3600), mm = Math.floor(s / 60) % 60, ss = s % 60;
     ov.fillText(lost ? 'PM --:--:--' : 'PM ' + hh + ':' + String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0'), 590, 505);
   }
-  if (!landing) for (const s of active(data.subtitles, t)) {
+  let bottom = 452;
+  for (const s of active(landing ? (L.subtitles || []) : data.subtitles, ft)) {
     ov.font = '20px system-ui'; const line = s.text; const w = ov.measureText(line).width;
-    ov.fillStyle = 'rgba(0,0,0,.55)'; ov.fillRect(480 - w / 2 - 10, 430, w + 20, 30);
-    ov.fillStyle = '#fff'; ov.fillText(line, 480 - w / 2, 452);
-    ov.font = '13px system-ui'; ov.fillStyle = '#f2d16b'; ov.fillText(s.who, 480 - w / 2, 425);
+    ov.fillStyle = 'rgba(0,0,0,.55)'; ov.fillRect(480 - w / 2 - 10, bottom - 22, w + 20, 30);
+    ov.fillStyle = '#fff'; ov.fillText(line, 480 - w / 2, bottom);
+    ov.font = '13px system-ui'; ov.fillStyle = '#f2d16b'; ov.fillText(s.who, 480 - w / 2, bottom - 27);
+    bottom -= 52;
   }
   document.getElementById('tv').textContent = t.toFixed(2) + ' s';
 }

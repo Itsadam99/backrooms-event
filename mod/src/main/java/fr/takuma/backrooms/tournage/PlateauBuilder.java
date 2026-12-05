@@ -22,8 +22,9 @@ import java.util.Map;
 
 /** Construit le plateau de tournage dans son monde, d'après plateau.json. */
 public final class PlateauBuilder {
-    /** Version du lobby (GameState.lobbyVersion) : 4 = le plateau, 5 = enrichi et la chute, 6 = le décor en modèles 3D. */
-    public static final int VERSION = 6;
+    /** Version du lobby (GameState.lobbyVersion) : 4 = le plateau, 5 = enrichi et la chute, 6 = le décor en modèles 3D,
+     *  7 = l'enseigne, les magasins, les figurants qui ne traversent plus rien. */
+    public static final int VERSION = 7;
 
     private PlateauBuilder() {}
 

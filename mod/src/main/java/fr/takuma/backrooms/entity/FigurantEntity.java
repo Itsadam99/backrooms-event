@@ -26,6 +26,9 @@ public class FigurantEntity extends LivingEntity {
     public double lookX, lookY, lookZ;
     public float headYawRel, headPitchRel;
     public long lastFrame;
+    /** Distance marchée (fait avancer le pas) et vitesse au sol lissée (blocs par seconde). */
+    public double walkDist;
+    public float speed;
     /** Ne pas dessiner (la caméra de la cinématique). */
     public boolean hidden;
     private ItemStack mainHand = ItemStack.EMPTY;
@@ -63,6 +66,7 @@ public class FigurantEntity extends LivingEntity {
     /** Place le figurant d'un coup, sans glisser depuis son ancienne place. */
     public void snap(double x, double y, double z, float yaw) {
         refreshPositionAndAngles(x, y, z, yaw, 0);
+        speed = 0;
         prevX = lastRenderX = x;
         prevY = lastRenderY = y;
         prevZ = lastRenderZ = z;
@@ -72,6 +76,11 @@ public class FigurantEntity extends LivingEntity {
 
     /** Déplacement d'un tick à l'autre (le rendu fait le lien entre les deux). */
     public void moveTo(double x, double y, double z, float yaw, float pitch) {
+        double d = Math.hypot(x - getX(), z - getZ());
+        if (d < 2) { // un saut de place (retour au lobby) ne compte pas comme une marche
+            walkDist += d;
+            speed = speed * 0.6f + (float) (d * 20) * 0.4f;
+        }
         // L'ancienne place est gardée ici, pas par le tick du monde : un mod qui saute le tick des entités cachées
         // (EntityCulling) ne fait pas sauter le figurant quand il réapparaît.
         prevX = lastRenderX = getX();
